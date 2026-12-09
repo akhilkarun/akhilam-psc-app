@@ -1,5 +1,10 @@
-import { Redirect } from 'expo-router';
+import { SplashScreen } from '../src/features/onboarding/SplashScreen';
+import { AppShell } from '../src/layouts/AppShell';
 
 export default function Index() {
-  return <Redirect href="/A1" />;
+  return (
+    <AppShell currentScreen="A1" hideNav>
+      <SplashScreen />
+    </AppShell>
+  );
 }
