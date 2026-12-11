@@ -1,48 +1,53 @@
+import type { Href } from 'expo-router';
+import type { TranslationKey } from '../i18n';
+import type { DashboardIconName } from '../types/dashboard';
 import type { ScreenId } from './routes';
 
 export type BottomTabConfig = {
-  id: 'home' | 'practice' | 'alerts' | 'mentor' | 'progress';
-  label: string;
-  screen: ScreenId;
-  icon: string;
+  id: 'home' | 'learn' | 'practice' | 'community' | 'profile';
+  labelKey: TranslationKey;
+  route: Href;
+  icon: DashboardIconName;
   activeScreens: readonly ScreenId[];
+  matchPath?: string;
 };
 
 export const BOTTOM_NAV_TABS: readonly BottomTabConfig[] = [
   {
     id: 'home',
-    label: 'Home',
-    screen: 'C1',
-    icon: '⌂',
-    activeScreens: ['C1', 'C11'],
+    labelKey: 'dashboard.navHome',
+    route: '/C1' as Href,
+    icon: 'home',
+    activeScreens: ['C1', 'C6', 'C11'],
+  },
+  {
+    id: 'learn',
+    labelKey: 'dashboard.navLearn',
+    route: '/J1' as Href,
+    icon: 'learn',
+    activeScreens: ['D1', 'D7', 'H1', 'H5', 'I1', 'I2', 'I5', 'J1', 'J7'],
   },
   {
     id: 'practice',
-    label: 'Practice',
-    screen: 'E1',
-    icon: '▤',
-    activeScreens: ['D1', 'D7', 'E1', 'E5', 'E7', 'E10', 'F1', 'F5', 'F16', 'G1', 'G14', 'G23'],
+    labelKey: 'dashboard.navPractice',
+    route: '/E1' as Href,
+    icon: 'practice',
+    activeScreens: ['E1', 'E5', 'E7', 'E10', 'F1', 'F5', 'F16', 'G1', 'G14', 'G23'],
   },
   {
-    id: 'alerts',
-    label: 'Alerts',
-    screen: 'C6',
-    icon: '●',
-    activeScreens: ['C6'],
+    id: 'community',
+    labelKey: 'dashboard.navCommunity',
+    route: '/community' as Href,
+    icon: 'community',
+    activeScreens: [],
+    matchPath: '/community',
   },
   {
-    id: 'mentor',
-    label: 'AI Mentor',
-    screen: 'I1',
-    icon: '✦',
-    activeScreens: ['I1', 'I2', 'I5'],
-  },
-  {
-    id: 'progress',
-    label: 'Progress',
-    screen: 'K1',
-    icon: '▥',
-    activeScreens: ['H1', 'H5', 'J1', 'J7', 'K1', 'L1', 'L10'],
+    id: 'profile',
+    labelKey: 'dashboard.navProfile',
+    route: '/L1' as Href,
+    icon: 'profile',
+    activeScreens: ['K1', 'L1', 'L10', 'M1', 'M9'],
   },
 ];
 
