@@ -1,15 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
-import {
-  GENDER_OPTIONS,
-  type GenderOption,
-  KERALA_DISTRICTS,
-  QUALIFICATION_OPTIONS,
-  type QualificationOption,
-} from '../../../data/keralaDistricts';
+import { useReferenceData } from '../../../hooks/useReferenceData';
 import { type TranslationKey, useTranslation } from '../../../i18n';
 import { useAppTheme } from '../../../theme';
+import { type ApiError } from '../../../types';
 import { AuthLayout } from '../components/AuthLayout';
 import { DateOfBirthPicker } from '../components/DateOfBirthPicker';
 import { FormErrorMessage } from '../components/FormErrorMessage';
@@ -18,7 +13,7 @@ import { PasswordInput } from '../components/PasswordInput';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { SelectDropdownModal, type SelectOption } from '../components/SelectDropdownModal';
 import { TermsCheckbox } from '../components/TermsCheckbox';
-import { demoRegisterService } from '../services/registerService';
+import { authApiService } from '../services/authApiService';
 import {
   type RegisterErrorKeys,
   type RegisterFormValues,
@@ -29,16 +24,8 @@ import {
 const ROYAL_BLUE = '#1B439B';
 const ROYAL_BLUE_PRESSED = '#133178';
 
-const QUALIFICATION_KEYS: Record<QualificationOption, TranslationKey> = {
-  'SSLC / 10th': 'qualifications.sslc',
-  'Plus Two / Higher Secondary': 'qualifications.plusTwo',
-  ITI: 'qualifications.iti',
-  Diploma: 'qualifications.diploma',
-  "Bachelor's Degree": 'qualifications.bachelors',
-  "Master's Degree": 'qualifications.masters',
-  'Professional Qualification': 'qualifications.professional',
-  Other: 'qualifications.other',
-};
+const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'] as const;
+type GenderOption = (typeof GENDER_OPTIONS)[number];
 
 const GENDER_KEYS: Record<GenderOption, TranslationKey> = {
   Male: 'genders.male',
@@ -49,6 +36,7 @@ const GENDER_KEYS: Record<GenderOption, TranslationKey> = {
 
 const INITIAL_VALUES: RegisterFormValues = {
   fullName: '',
+  stateId: '',
   districtId: '',
   qualification: '',
   customQualification: '',
@@ -63,37 +51,73 @@ const INITIAL_VALUES: RegisterFormValues = {
 export function RegisterScreen() {
   const router = useRouter();
   const { dark, colors } = useAppTheme();
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
+  const { states, districts, qualifications } = useReferenceData();
 
   const [values, setValues] = useState<RegisterFormValues>(INITIAL_VALUES);
   const [errorKeys, setErrorKeys] = useState<RegisterErrorKeys>({});
+  const [serverFieldErrors, setServerFieldErrors] = useState<Partial<Record<keyof RegisterFormValues, string>>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: 'error' | 'info'; key: TranslationKey } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: 'error' | 'info'; message: string } | null>(null);
   const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!values.stateId && states.length > 0) {
+      const kerala =
+        states.find((s) => s.code?.toUpperCase() === 'KL') ??
+        states.find((s) => s.name_en.toLowerCase().includes('kerala')) ??
+        states[0];
+      if (kerala) {
+        setValues((prev) => ({ ...prev, stateId: kerala.id }));
+      }
+    }
+  }, [states, values.stateId]);
+
+  const stateOptions = useMemo<readonly SelectOption[]>(
+    () =>
+      states.map((s) => ({
+        value: s.id,
+        label: language === 'ml' ? (s.name_ml || s.name_en) : s.name_en,
+        subtitle: language === 'ml' ? s.name_en : (s.name_ml ?? undefined),
+      })),
+    [states, language],
+  );
+
+  const filteredDistricts = useMemo(
+    () =>
+      values.stateId
+        ? districts.filter((d) => !d.state_id || d.state_id === values.stateId)
+        : districts,
+    [districts, values.stateId],
+  );
 
   const districtOptions = useMemo<readonly SelectOption[]>(
     () =>
-      KERALA_DISTRICTS.map((d) => ({
+      filteredDistricts.map((d) => ({
         value: d.id,
-        label: d.english,
-        subtitle: d.malayalam,
+        label: language === 'ml' ? (d.name_ml || d.name_en) : d.name_en,
+        subtitle: language === 'ml' ? d.name_en : (d.name_ml ?? undefined),
       })),
-    [],
+    [filteredDistricts, language],
   );
 
   const qualificationOptions = useMemo<readonly SelectOption[]>(
     () =>
-      QUALIFICATION_OPTIONS.map((q) => ({
-        value: q,
-        label: t(QUALIFICATION_KEYS[q]),
+      qualifications.map((q) => ({
+        value: q.id,
+        label: language === 'ml' ? (q.name_ml || q.name_en) : q.name_en,
+        subtitle: language === 'ml' ? q.name_en : (q.name_ml ?? undefined),
       })),
-    [t],
+    [qualifications, language],
   );
 
   const updateField = <K extends keyof RegisterFormValues>(key: K, value: RegisterFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     if (errorKeys[key]) {
       setErrorKeys((prev) => ({ ...prev, [key]: undefined }));
+    }
+    if (serverFieldErrors[key]) {
+      setServerFieldErrors((prev) => ({ ...prev, [key]: undefined }));
     }
   };
 
@@ -102,6 +126,7 @@ export function RegisterScreen() {
 
     const validationErrors = validateRegisterFormKeys(values);
     setErrorKeys(validationErrors);
+    setServerFieldErrors({});
     setFeedback(null);
 
     if (Object.keys(validationErrors).length > 0) {
@@ -111,30 +136,45 @@ export function RegisterScreen() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
+      const selectedQualification = qualifications.find((q) => q.id === values.qualification);
       const resolvedQualification =
-        values.qualification === 'Other'
+        values.qualification === 'Other' || values.qualification === 'other'
           ? values.customQualification.trim()
-          : values.qualification;
+          : (selectedQualification?.name_en ?? values.qualification);
+      const resolvedStateId = values.stateId || states[0]?.id;
 
-      await demoRegisterService.register({
+      await authApiService.register({
         fullName: values.fullName.trim(),
+        stateId: resolvedStateId ?? undefined,
         districtId: values.districtId,
         qualification: resolvedQualification,
         dateOfBirth: values.dateOfBirth,
         gender: values.gender,
         email: normalizeEmail(values.email),
         password: values.password,
+        confirmPassword: values.confirmPassword,
         acceptedTerms: values.acceptedTerms,
       });
 
-      setFeedback({
-        kind: 'info',
-        key: 'auth.demoRegisterValidated',
+      setValues((prev) => ({ ...prev, password: '', confirmPassword: '' }));
+      router.replace('/onboarding/main-target' as Href);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      const fe = apiErr.fieldErrors ?? {};
+      setServerFieldErrors({
+        fullName: fe.name?.[0],
+        stateId: fe.state_id?.[0],
+        districtId: fe.district_id?.[0],
+        qualification: fe.qualification?.[0],
+        dateOfBirth: fe.date_of_birth?.[0],
+        gender: fe.gender?.[0],
+        email: fe.email?.[0],
+        password: fe.password?.[0],
+        acceptedTerms: fe.terms_accepted?.[0],
       });
-    } catch {
       setFeedback({
         kind: 'error',
-        key: 'auth.registerGenericError',
+        message: apiErr.message || t('auth.registerGenericError'),
       });
     } finally {
       setSubmitting(false);
@@ -164,7 +204,7 @@ export function RegisterScreen() {
               { color: feedback.kind === 'error' ? colors.crimson : ROYAL_BLUE },
             ]}
           >
-            {t(feedback.key)}
+            {feedback.message}
           </Text>
         </View>
       ) : null}
@@ -180,10 +220,35 @@ export function RegisterScreen() {
         autoComplete="name"
         textContentType="name"
         maxLength={100}
-        error={errorKeys.fullName ? t(errorKeys.fullName) : undefined}
+        error={serverFieldErrors.fullName ?? (errorKeys.fullName ? t(errorKeys.fullName) : undefined)}
       />
 
-      {/* B. Home District */}
+      {/* B. State */}
+      <SelectDropdownModal
+        label={t('auth.stateLabel')}
+        required
+        placeholder={t('auth.statePlaceholder')}
+        options={stateOptions}
+        selectedValue={values.stateId}
+        onSelect={(val) => {
+          setValues((prev) => {
+            const currentDistrict = districts.find((d) => d.id === prev.districtId);
+            const keepDistrict = currentDistrict && currentDistrict.state_id === val;
+            return {
+              ...prev,
+              stateId: val,
+              districtId: keepDistrict ? prev.districtId : '',
+            };
+          });
+          setErrorKeys((prev) => ({ ...prev, stateId: undefined, districtId: undefined }));
+          setServerFieldErrors((prev) => ({ ...prev, stateId: undefined, districtId: undefined }));
+        }}
+        searchable
+        searchPlaceholder={t('auth.stateSearchPlaceholder')}
+        error={serverFieldErrors.stateId ?? (errorKeys.stateId ? t(errorKeys.stateId) : undefined)}
+      />
+
+      {/* B2. Home District */}
       <SelectDropdownModal
         label={t('auth.districtLabel')}
         required
@@ -193,7 +258,7 @@ export function RegisterScreen() {
         onSelect={(val) => updateField('districtId', val)}
         searchable
         searchPlaceholder={t('auth.districtSearchPlaceholder')}
-        error={errorKeys.districtId ? t(errorKeys.districtId) : undefined}
+        error={serverFieldErrors.districtId ?? (errorKeys.districtId ? t(errorKeys.districtId) : undefined)}
       />
 
       {/* C. Highest Qualification */}
@@ -209,7 +274,7 @@ export function RegisterScreen() {
             updateField('customQualification', '');
           }
         }}
-        error={errorKeys.qualification ? t(errorKeys.qualification) : undefined}
+        error={serverFieldErrors.qualification ?? (errorKeys.qualification ? t(errorKeys.qualification) : undefined)}
       />
 
       {values.qualification === 'Other' ? (
@@ -230,7 +295,7 @@ export function RegisterScreen() {
         required
         value={values.dateOfBirth}
         onChange={(isoDate) => updateField('dateOfBirth', isoDate)}
-        error={errorKeys.dateOfBirth ? t(errorKeys.dateOfBirth) : undefined}
+        error={serverFieldErrors.dateOfBirth ?? (errorKeys.dateOfBirth ? t(errorKeys.dateOfBirth) : undefined)}
       />
 
       {/* E. Gender */}
@@ -268,7 +333,7 @@ export function RegisterScreen() {
             );
           })}
         </View>
-        <FormErrorMessage message={errorKeys.gender ? t(errorKeys.gender) : undefined} />
+        <FormErrorMessage message={serverFieldErrors.gender ?? (errorKeys.gender ? t(errorKeys.gender) : undefined)} />
       </View>
 
       {/* F. Email */}
@@ -283,7 +348,7 @@ export function RegisterScreen() {
         autoCorrect={false}
         autoComplete="email"
         textContentType="emailAddress"
-        error={errorKeys.email ? t(errorKeys.email) : undefined}
+        error={serverFieldErrors.email ?? (errorKeys.email ? t(errorKeys.email) : undefined)}
       />
 
       {/* G. Password */}
@@ -295,7 +360,7 @@ export function RegisterScreen() {
         placeholder={t('auth.registerPasswordPlaceholder')}
         autoComplete="new-password"
         textContentType="newPassword"
-        error={errorKeys.password ? t(errorKeys.password) : undefined}
+        error={serverFieldErrors.password ?? (errorKeys.password ? t(errorKeys.password) : undefined)}
       />
 
       <PasswordStrengthMeter password={values.password} />
@@ -316,7 +381,7 @@ export function RegisterScreen() {
       <TermsCheckbox
         checked={values.acceptedTerms}
         onToggle={() => updateField('acceptedTerms', !values.acceptedTerms)}
-        error={errorKeys.acceptedTerms ? t(errorKeys.acceptedTerms) : undefined}
+        error={serverFieldErrors.acceptedTerms ?? (errorKeys.acceptedTerms ? t(errorKeys.acceptedTerms) : undefined)}
       />
 
       {/* J. Registration submission */}

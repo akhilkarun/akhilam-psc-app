@@ -3,9 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { type Href, useRouter } from 'expo-router';
 import { type TranslationKey, useTranslation } from '../../../i18n';
 import { useAppTheme } from '../../../theme';
+import { type ApiError } from '../../../types';
 import { AuthLayout } from '../components/AuthLayout';
 import { FormInput } from '../components/FormInput';
-import { demoForgotPasswordService } from '../services/forgotPasswordService';
+import { authApiService } from '../services/authApiService';
 import {
   normalizeEmail,
   validateForgotPasswordFormKey,
@@ -21,8 +22,9 @@ export function ForgotPasswordScreen() {
 
   const [email, setEmail] = useState('');
   const [emailErrorKey, setEmailErrorKey] = useState<TranslationKey | undefined>(undefined);
+  const [serverEmailError, setServerEmailError] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: 'error' | 'info'; key: TranslationKey } | null>(null);
+  const [feedback, setFeedback] = useState<{ kind: 'error' | 'info'; message: string } | null>(null);
   const submittingRef = useRef(false);
 
   const handleSubmit = async () => {
@@ -30,6 +32,7 @@ export function ForgotPasswordScreen() {
 
     const validationErrorKey = validateForgotPasswordFormKey({ email });
     setEmailErrorKey(validationErrorKey);
+    setServerEmailError(undefined);
     setFeedback(null);
 
     if (validationErrorKey) return;
@@ -37,17 +40,19 @@ export function ForgotPasswordScreen() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await demoForgotPasswordService.requestPasswordReset({
-        email: normalizeEmail(email),
-      });
+      const msg = await authApiService.forgotPassword(normalizeEmail(email));
       setFeedback({
         kind: 'info',
-        key: 'auth.demoForgotValidated',
+        message: msg || t('auth.forgotGenericConfirmation'),
       });
-    } catch {
+    } catch (err) {
+      const apiErr = err as ApiError;
+      if (apiErr.fieldErrors?.email?.[0]) {
+        setServerEmailError(apiErr.fieldErrors.email[0]);
+      }
       setFeedback({
         kind: 'error',
-        key: 'auth.forgotGenericError',
+        message: apiErr.message || t('auth.forgotGenericError'),
       });
     } finally {
       setSubmitting(false);
@@ -77,13 +82,8 @@ export function ForgotPasswordScreen() {
               { color: feedback.kind === 'error' ? colors.crimson : ROYAL_BLUE },
             ]}
           >
-            {t(feedback.key)}
+            {feedback.message}
           </Text>
-          {feedback.kind === 'info' ? (
-            <Text style={[styles.apiPreviewText, { color: dark ? colors.secondary : '#5B6B84' }]}>
-              {t('auth.forgotApiReadyLabel')} "{t('auth.forgotGenericConfirmation')}"
-            </Text>
-          ) : null}
         </View>
       ) : null}
 
@@ -94,6 +94,7 @@ export function ForgotPasswordScreen() {
         onChangeText={(text) => {
           setEmail(text);
           if (emailErrorKey) setEmailErrorKey(undefined);
+          if (serverEmailError) setServerEmailError(undefined);
         }}
         placeholder={t('auth.emailPlaceholder')}
         keyboardType="email-address"
@@ -103,7 +104,7 @@ export function ForgotPasswordScreen() {
         textContentType="emailAddress"
         returnKeyType="done"
         onSubmitEditing={handleSubmit}
-        error={emailErrorKey ? t(emailErrorKey) : undefined}
+        error={serverEmailError ?? (emailErrorKey ? t(emailErrorKey) : undefined)}
       />
 
       <Pressable

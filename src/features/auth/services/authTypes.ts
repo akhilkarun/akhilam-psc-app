@@ -1,6 +1,7 @@
 export type AuthServiceMode = 'demo' | 'api';
 
 export type AuthNextStep =
+  | 'otp'
   | 'dashboard'
   | 'email_verification'
   | 'login'

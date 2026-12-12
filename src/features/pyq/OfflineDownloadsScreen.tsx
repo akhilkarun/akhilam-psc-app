@@ -1,63 +1,77 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card } from '../../components/ui/AppPrimitives';
-import { screenHref } from '../../config/routes';
+import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
+import { type OfflinePackageItem, studyMaterialsApiService } from './services/studyMaterialsApiService';
 
 export function OfflineDownloadsScreen() {
-  const router = useRouter();
-  const { colors, radius, spacing } = useAppTheme();
-  const [downloadProgress, setDownloadProgress] = useState(68);
+  const { colors, spacing } = useAppTheme();
+  const { language } = useTranslation();
+  const [packages, setPackages] = useState<OfflinePackageItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setDownloadProgress((value) => (value >= 100 ? 100 : value + 4));
-    }, 1000);
-    return () => clearInterval(timer);
+  const loadManifest = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await studyMaterialsApiService.fetchSyncManifest();
+      setPackages(list);
+    } catch (err) {
+      setError((err as ApiError).message || 'Unable to load offline packages.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadManifest().catch(() => undefined);
+  }, [loadManifest]);
+
+  if (loading && packages.length === 0) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <LoadingState message="Checking offline packages..." />
+      </View>
+    );
+  }
+
+  if (error && packages.length === 0) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <ErrorState title="Offline Sync Unavailable" message={error} onRetry={loadManifest} />
+      </View>
+    );
+  }
+
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 10 }}>
-      <Card style={{ backgroundColor: colors.infoBg, borderColor: colors.infoBorder }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>
-            Downloading SI Prelims 2023
-          </Text>
-          <Text style={{ color: colors.cobalt, fontSize: 11, fontWeight: '900' }}>{downloadProgress}%</Text>
-        </View>
-        <View
-          style={{
-            height: 8,
-            backgroundColor: colors.surface,
-            borderRadius: radius.full,
-            marginTop: 10,
-            overflow: 'hidden',
-          }}
-        >
-          <View
-            style={{ width: `${downloadProgress}%`, height: '100%', backgroundColor: colors.cobalt }}
-          />
-        </View>
-      </Card>
-
-      <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800', marginTop: 4 }}>
-        Downloaded Offline
-      </Text>
-
-      <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View>
-          <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>LDC 2024 — Various Depts</Text>
-          <Text style={{ color: colors.emerald, fontSize: 10, marginTop: 3 }}>✓ Ready Offline • 4.8 MB</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(screenHref('E5'))}
-          style={{ backgroundColor: colors.primary, borderRadius: radius.md, padding: 10 }}
-        >
-          <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '800' }}>Open PDF</Text>
-        </Pressable>
-      </Card>
+    <ScrollView
+      contentContainerStyle={{ padding: spacing.md, gap: 10, flexGrow: 1 }}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={loadManifest} />}
+    >
+      {packages.length === 0 ? (
+        <EmptyState
+          title="No offline packages available"
+          description="Offline study bundles published by the backend will appear here."
+          actionLabel="Refresh"
+          onAction={loadManifest}
+        />
+      ) : (
+        packages.map((pkg) => (
+          <Card key={pkg.id} style={{ gap: 4 }}>
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>
+              {(language === 'ml' ? pkg.title_ml || pkg.title_en : pkg.title_en || pkg.title_ml) ?? 'Offline Package'}
+            </Text>
+            <Text style={{ color: colors.secondary, fontSize: 11 }}>
+              {pkg.items_count ? `${pkg.items_count} items` : 'Bundle'}{' '}
+              {pkg.total_bytes ? `• ${(pkg.total_bytes / (1024 * 1024)).toFixed(1)} MB` : ''}
+            </Text>
+          </Card>
+        ))
+      )}
     </ScrollView>
   );
 }

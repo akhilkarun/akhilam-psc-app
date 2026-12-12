@@ -1,43 +1,21 @@
-import { ScrollView, Text } from 'react-native';
-import { Card } from '../../components/ui/AppPrimitives';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { EmptyState } from '../../components/feedback/StateViews';
+import { screenHref } from '../../config/routes';
 import { useAppTheme } from '../../theme';
 
 export function AiExplanationsScreen() {
-  const { colors, spacing } = useAppTheme();
-
-  const items = [
-    {
-      title: 'AI Answer & Distractor Breakdown',
-      subtitle: 'Why the correct option is right and others are wrong.',
-      color: colors.primary,
-    },
-    {
-      title: 'Generated Practice MCQ',
-      subtitle: 'A follow-up question to test immediate recall.',
-      color: colors.saffron,
-    },
-    {
-      title: 'Revision Flash Notes',
-      subtitle: '5 bullet-point summary extracted from Part III.',
-      color: colors.emerald,
-    },
-    {
-      title: 'Offline Fallback',
-      subtitle: 'Searching verified PSC notes... fallback to SME explanation.',
-      color: colors.crimson,
-    },
-  ] as const;
+  const router = useRouter();
+  const { spacing } = useAppTheme();
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 10 }}>
-      {items.map((item) => (
-        <Card key={item.title}>
-          <Text style={{ color: item.color, fontSize: 12, fontWeight: '900' }}>{item.title}</Text>
-          <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 5, lineHeight: 16 }}>
-            {item.subtitle}
-          </Text>
-        </Card>
-      ))}
-    </ScrollView>
+    <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+      <EmptyState
+        title="AI Explanations Pending"
+        description="The backend AI explanation endpoints (/api/v1/ai/explain, /api/v1/ai/generate) are not yet available on the server."
+        actionLabel="Practice Question Bank"
+        onAction={() => router.replace(screenHref('F1'))}
+      />
+    </View>
   );
 }

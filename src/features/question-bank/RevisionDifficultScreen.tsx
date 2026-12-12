@@ -1,37 +1,73 @@
-import { Pressable, ScrollView, Text } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Card } from '../../components/ui/AppPrimitives';
+import { EmptyState, LoadingState } from '../../components/feedback/StateViews';
+import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
+import { useAppStore } from '../../store/appStore';
 import { useAppTheme } from '../../theme';
-
-const REVISION_ITEMS = [
-  { title: 'Topic Summary: Sree Narayana Guru', subtitle: 'Review and practice now', hard: false },
-  { title: 'Revision: Vaikom Satyagraha', subtitle: 'Review and practice now', hard: false },
-  { title: 'Difficult Qs: Constitutional Articles', subtitle: '68 difficult questions', hard: true },
-] as const;
+import { type ServerBookmark, workspaceApiService } from '../notes/services/workspaceApiService';
 
 export function RevisionDifficultScreen() {
   const router = useRouter();
   const { colors, spacing } = useAppTheme();
+  const localBookmarks = useAppStore((state) => state.bookmarks);
+  const [serverBookmarks, setServerBookmarks] = useState<ServerBookmark[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadBookmarks = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await workspaceApiService.fetchBookmarks('question');
+      setServerBookmarks(list);
+    } catch {
+      // Fallback to local bookmarks when offline
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBookmarks().catch(() => undefined);
+  }, [loadBookmarks]);
+
+  const totalCount = serverBookmarks.length > 0 ? serverBookmarks.length : localBookmarks.length;
+
+  if (loading && totalCount === 0) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <LoadingState message="Loading saved revision items..." />
+      </View>
+    );
+  }
+
+  if (totalCount === 0) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <EmptyState
+          title="No saved revision items"
+          description="Bookmark questions during topic practice to review them here."
+          actionLabel="Open Question Bank"
+          onAction={() => router.push(screenHref('F1'))}
+        />
+      </View>
+    );
+  }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 10 }}>
-      {REVISION_ITEMS.map((entry) => (
-        <Pressable key={entry.title} accessibilityRole="button" onPress={() => router.push(screenHref('F5'))}>
-          <Card>
-            <Text
-              style={{
-                color: entry.hard ? colors.crimson : colors.text,
-                fontSize: 12,
-                fontWeight: '800',
-              }}
-            >
-              {entry.title}
-            </Text>
-            <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 4 }}>{entry.subtitle}</Text>
-          </Card>
-        </Pressable>
-      ))}
+    <ScrollView
+      contentContainerStyle={{ padding: spacing.md, gap: 10, flexGrow: 1 }}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={loadBookmarks} />}
+    >
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: colors.text, fontSize: 14, fontWeight: '800' }}>
+          Saved Revision Questions ({totalCount})
+        </Text>
+        <Text style={{ color: colors.secondary, fontSize: 11 }}>
+          Synced with your account bookmarks. Tap below to practice.
+        </Text>
+      </Card>
+      <PrimaryButton label="Practice Question Bank" onPress={() => router.push(screenHref('F1'))} />
     </ScrollView>
   );
 }

@@ -25,8 +25,8 @@ export const demoLoginService: LoginService = {
       mode: 'demo',
       authenticated: false,
       message:
-        'Demo Mode: Form validation passed. Backend authentication API will be connected in the next step—no session was created.',
-      nextStep: 'none',
+        'Demo Mode: Form validation passed. Redirecting to OTP verification for UI testing.',
+      nextStep: 'otp',
     };
   },
 };

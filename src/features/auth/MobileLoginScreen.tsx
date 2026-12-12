@@ -1,18 +1,56 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { AppLogo, PrimaryButton, SectionTitle } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
-import { useAppStore } from '../../store/appStore';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
+import { authApiService } from './services/authApiService';
 
 export function MobileLoginScreen() {
   const router = useRouter();
   const { colors, radius, spacing } = useAppTheme();
-  const setGuest = useAppStore((state) => state.setGuest);
-  const [phone, setPhone] = useState('98470 54321');
+  const [phone, setPhone] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const digitsOnly = phone.replace(/\D/g, '');
-  const isValid = digitsOnly.length === 10;
+  const isValid = digitsOnly.length === 10 && /^[6-9]/.test(digitsOnly);
+
+  const handleSendOtp = async () => {
+    if (!isValid || submittingRef.current || submitting) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await authApiService.sendOtp({ mobile: digitsOnly, purpose: 'login' });
+      router.push({
+        pathname: '/auth/otp',
+        params: { mode: 'login', phone: digitsOnly, otpRef: res.otpRef },
+      } as Href);
+    } catch (err) {
+      setErrorMsg((err as ApiError).message || 'Unable to send OTP.');
+    } finally {
+      setSubmitting(false);
+      submittingRef.current = false;
+    }
+  };
+
+  const handleGuestAccess = async () => {
+    if (submittingRef.current || submitting) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      await authApiService.startGuestSession();
+      router.replace(screenHref('C1'));
+    } catch (err) {
+      setErrorMsg((err as ApiError).message || 'Unable to start guest session.');
+    } finally {
+      setSubmitting(false);
+      submittingRef.current = false;
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: 14 }}>
@@ -49,10 +87,14 @@ export function MobileLoginScreen() {
         </Text>
       </View>
 
+      {errorMsg ? (
+        <Text style={{ color: colors.crimson, fontSize: 12, fontWeight: '700' }}>{errorMsg}</Text>
+      ) : null}
+
       <PrimaryButton
-        label="Send 6-Digit OTP"
-        disabled={!isValid}
-        onPress={() => router.push(screenHref('B3'))}
+        label={submitting ? 'Sending OTP...' : 'Send 6-Digit OTP'}
+        disabled={!isValid || submitting}
+        onPress={handleSendOtp}
       />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -75,11 +117,9 @@ export function MobileLoginScreen() {
           style={{ flex: 1 }}
         />
         <PrimaryButton
-          label="Guest Access"
-          onPress={() => {
-            setGuest(true);
-            router.push(screenHref('C1'));
-          }}
+          label={submitting ? 'Starting Guest...' : 'Guest Access'}
+          disabled={submitting}
+          onPress={handleGuestAccess}
           style={{ flex: 1 }}
         />
       </View>

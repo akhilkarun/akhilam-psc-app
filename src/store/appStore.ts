@@ -1,11 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { LocalizationConfig } from '../types/bootstrap.types';
+import {
+  type AppLanguage,
+  resolveBootstrapLanguage,
+} from '../utils/localization';
 
-export type AppLanguage = 'ml' | 'en';
+export type { AppLanguage };
+export { resolveBootstrapLanguage };
 
 export type AppState = {
   language: AppLanguage;
+  hasExplicitLanguage: boolean;
   dark: boolean;
   onboardingComplete: boolean;
   guest: boolean;
@@ -13,6 +20,7 @@ export type AppState = {
   bookmarks: string[];
   downloads: string[];
   setLanguage: (language: AppLanguage) => void;
+  applyBootstrapLocalization: (localization: LocalizationConfig) => void;
   toggleTheme: () => void;
   completeOnboarding: () => void;
   setGuest: (guest: boolean) => void;
@@ -25,15 +33,24 @@ export type AppState = {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       language: 'ml',
+      hasExplicitLanguage: false,
       dark: false,
       onboardingComplete: false,
       guest: false,
       hydrated: false,
       bookmarks: [],
       downloads: [],
-      setLanguage: (language) => set({ language }),
+      setLanguage: (language) => set({ language, hasExplicitLanguage: true }),
+      applyBootstrapLocalization: (localization) => {
+        const next = resolveBootstrapLanguage(
+          get().language,
+          get().hasExplicitLanguage,
+          localization,
+        );
+        set({ language: next });
+      },
       toggleTheme: () => set((state) => ({ dark: !state.dark })),
       completeOnboarding: () => set({ onboardingComplete: true }),
       setGuest: (guest) => set({ guest }),
@@ -57,6 +74,7 @@ export const useAppStore = create<AppState>()(
       resetDemo: () =>
         set({
           language: 'ml',
+          hasExplicitLanguage: false,
           dark: false,
           onboardingComplete: false,
           guest: false,
@@ -69,6 +87,7 @@ export const useAppStore = create<AppState>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         language: state.language,
+        hasExplicitLanguage: state.hasExplicitLanguage,
         dark: state.dark,
         onboardingComplete: state.onboardingComplete,
         guest: state.guest,

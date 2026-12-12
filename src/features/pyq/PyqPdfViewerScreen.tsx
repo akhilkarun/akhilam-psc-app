@@ -1,56 +1,89 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Card } from '../../components/ui/AppPrimitives';
-import { useAppStore } from '../../store/appStore';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
+import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
+import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
+import { type StudyMaterialDetail, studyMaterialsApiService } from './services/studyMaterialsApiService';
 
 export function PyqPdfViewerScreen() {
-  const { colors, radius, spacing } = useAppTheme();
-  const downloads = useAppStore((state) => state.downloads);
-  const toggleDownload = useAppStore((state) => state.toggleDownload);
-  const saved = downloads.includes('ldc-2024');
+  const params = useLocalSearchParams<{ materialId?: string }>();
+  const { colors, spacing } = useAppTheme();
+  const { language } = useTranslation();
+  const [detail, setDetail] = useState<StudyMaterialDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadDetail = useCallback(async () => {
+    if (!params.materialId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await studyMaterialsApiService.fetchMaterialDetail(params.materialId);
+      setDetail(data);
+    } catch (err) {
+      setError((err as ApiError).message || 'Unable to load material details.');
+    } finally {
+      setLoading(false);
+    }
+  }, [params.materialId]);
+
+  useEffect(() => {
+    loadDetail().catch(() => undefined);
+  }, [loadDetail]);
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <LoadingState message="Loading paper..." />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <ErrorState title="Unable to open paper" message={error} onRetry={loadDetail} />
+      </View>
+    );
+  }
+
+  if (!detail) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <EmptyState
+          title="No paper selected"
+          description="Select a paper or study material from the library to view it."
+        />
+      </View>
+    );
+  }
+
+  const title = (language === 'ml' ? detail.title_ml || detail.title_en : detail.title_en || detail.title_ml) ?? detail.slug;
+  const body = (language === 'ml' ? detail.body_ml || detail.body_en : detail.body_en || detail.body_ml) ?? '';
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, flexGrow: 1, gap: 10 }}>
-      <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View>
-          <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>LDC 2024 Question Paper</Text>
-          <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 3 }}>16 pages • 4.8 MB</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => toggleDownload('ldc-2024')}
-          style={{
-            backgroundColor: saved ? colors.emerald : colors.primary,
-            borderRadius: radius.md,
-            padding: 10,
-          }}
-        >
-          <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '800' }}>
-            {saved ? 'Saved ✓' : 'Save Offline'}
-          </Text>
-        </Pressable>
+    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 12 }}>
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '900' }}>{detail.type.toUpperCase()}</Text>
+        <Text style={{ color: colors.text, fontSize: 16, fontWeight: '900' }}>{title}</Text>
+        {body ? <Text style={{ color: colors.secondary, fontSize: 12, lineHeight: 19 }}>{body}</Text> : null}
       </Card>
 
-      <Card style={{ flex: 1, minHeight: 390, borderColor: colors.slate300 }}>
-        <Text
-          style={{
-            color: colors.secondary,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-            paddingBottom: 8,
-            fontSize: 10,
-          }}
-        >
-          KERALA PSC • 042/2024 • Page 1 of 16
-        </Text>
-        <Text style={{ color: colors.text, lineHeight: 22, fontSize: 12, marginTop: 14 }}>
-          1. കേരള നവോത്ഥാനത്തിന്റെ പിതാവ് ആരാണ്?{'\n'}A. ചട്ടമ്പിസ്വാമികൾ{'\n'}B. ശ്രീനാരായണ ഗുരു ✓{'\n'}C.
-          അയ്യങ്കാളി{'\n'}D. വാഗ്ഭടാനന്ദൻ
-        </Text>
-        <Text style={{ color: colors.text, lineHeight: 22, fontSize: 12, marginTop: 18 }}>
-          2. വൈക്കം സത്യാഗ്രഹം നടന്ന വർഷം?{'\n'}A. 1924 ✓{'\n'}B. 1931{'\n'}C. 1936{'\n'}D. 1921
-        </Text>
-      </Card>
+      {(detail.files ?? []).map((file) => (
+        <Card key={file.id} style={{ gap: 8 }}>
+          <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{file.file_name}</Text>
+          <Text style={{ color: colors.secondary, fontSize: 11 }}>
+            {file.mime_type} • {Math.round(file.size_bytes / 1024)} KB
+          </Text>
+          <PrimaryButton label="Open File" onPress={() => Linking.openURL(file.url)} />
+        </Card>
+      ))}
     </ScrollView>
   );
 }

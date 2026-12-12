@@ -1,17 +1,40 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Card, PrimaryButton, SectionTitle } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
-import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../stores/authStore';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
+import { authApiService } from './services/authApiService';
 
 export function RecoveryAndSuccessScreen() {
   const router = useRouter();
   const { colors, radius, spacing } = useAppTheme();
-  const setGuest = useAppStore((state) => state.setGuest);
+  const user = useAuthStore((state) => state.user);
   const [recoveryInput, setRecoveryInput] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+
+  const handleRecovery = async () => {
+    const email = recoveryInput.trim().toLowerCase();
+    if (!email || submittingRef.current || submitting) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setErrorMsg(null);
+    setFeedback(null);
+    try {
+      const msg = await authApiService.forgotPassword(email);
+      setFeedback(msg);
+    } catch (err) {
+      setErrorMsg((err as ApiError).message || 'Unable to send recovery link.');
+    } finally {
+      setSubmitting(false);
+      submittingRef.current = false;
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: 12 }}>
@@ -36,14 +59,11 @@ export function RecoveryAndSuccessScreen() {
         </View>
         <SectionTitle style={{ marginTop: 10 }}>Authentication Success!</SectionTitle>
         <Text style={{ color: colors.secondary, fontSize: 11, marginTop: 5 }}>
-          ലോഗിൻ വിജയകരം • Demo account ready
+          {user ? `Welcome, ${user.name}` : 'ലോഗിൻ വിജയകരം • Account ready'}
         </Text>
         <PrimaryButton
           label="Enter Home Dashboard"
-          onPress={() => {
-            setGuest(false);
-            router.push(screenHref('C1'));
-          }}
+          onPress={() => router.replace(screenHref('C1'))}
           style={{ width: '100%', marginTop: 12 }}
         />
       </Card>
@@ -67,15 +87,16 @@ export function RecoveryAndSuccessScreen() {
           }}
         />
         <PrimaryButton
-          label={submitted ? 'Recovery Instructions Sent' : 'Send Recovery Link'}
+          label={submitting ? 'Sending...' : 'Send Recovery Link'}
           variant="secondary"
-          disabled={!recoveryInput.trim()}
-          onPress={() => setSubmitted(true)}
+          disabled={!recoveryInput.trim() || submitting}
+          onPress={handleRecovery}
         />
-        {submitted ? (
-          <Text style={{ color: colors.secondary, fontSize: 11 }}>
-            If an account exists for that contact, recovery steps have been sent.
-          </Text>
+        {errorMsg ? (
+          <Text style={{ color: colors.crimson, fontSize: 11 }}>{errorMsg}</Text>
+        ) : null}
+        {feedback ? (
+          <Text style={{ color: colors.secondary, fontSize: 11 }}>{feedback}</Text>
         ) : null}
       </Card>
     </ScrollView>

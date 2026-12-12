@@ -1,254 +1,215 @@
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Card, PrimaryButton, SectionTitle } from '../../components/ui/AppPrimitives';
-import { screenHref } from '../../config/routes';
-import { demoContentService } from '../../services/demoContentService';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
+import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
+import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
+import {
+  mockExamApiService,
+  type StartMockAttemptResponse,
+} from './services/mockExamApiService';
 
 export function MockTestPlayerScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ mockId?: string }>();
   const { colors, radius, spacing } = useAppTheme();
-  const questions = demoContentService.getPracticeQuestions();
+  const { language } = useTranslation();
 
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [seconds, setSeconds] = useState(75 * 60);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [marked, setMarked] = useState<number[]>([]);
-  const [submitVisible, setSubmitVisible] = useState(false);
-  const [paletteVisible, setPaletteVisible] = useState(false);
+  const [attempt, setAttempt] = useState<StartMockAttemptResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [reviewMarks, setReviewMarks] = useState<Record<number, boolean>>({});
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const startedAtMsRef = useRef<number>(Date.now());
+
+  const startExam = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      let targetMockId = params.mockId;
+      if (!targetMockId) {
+        const list = await mockExamApiService.fetchMockExams();
+        targetMockId = list[0]?.id;
+      }
+      if (!targetMockId) {
+        setAttempt(null);
+        return;
+      }
+      const started = await mockExamApiService.startAttempt(targetMockId);
+      setAttempt(started);
+      setRemainingSeconds(started.duration_minutes * 60);
+      startedAtMsRef.current = Date.now();
+    } catch (err) {
+      setError((err as ApiError).message || 'Unable to start mock exam.');
+    } finally {
+      setLoading(false);
+    }
+  }, [params.mockId]);
 
   useEffect(() => {
+    startExam().catch(() => undefined);
+  }, [startExam]);
+
+  useEffect(() => {
+    if (!attempt || remainingSeconds <= 0) return;
     const timer = setInterval(() => {
-      setSeconds((value) => (value > 0 ? value - 1 : 0));
+      setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [attempt, remainingSeconds]);
 
-  const current = questions[questionIndex % questions.length];
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds % 60;
+  const handleSubmit = async () => {
+    if (!attempt || submittingRef.current || submitting) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const elapsedMs = Math.max(1000, Date.now() - startedAtMsRef.current);
+      const formattedAnswers = attempt.questions.map((q) => ({
+        question_id: q.question_id,
+        selected_key: answers[q.question_id] ?? null,
+        time_spent_ms: 0,
+        marked_for_review: Boolean(reviewMarks[q.question_id]),
+      }));
+      await mockExamApiService.submitAttempt(attempt.attempt_id, {
+        time_taken_ms: elapsedMs,
+        hmac_signature: attempt.hmac_signature,
+        answers: formattedAnswers,
+      });
+      router.replace({ pathname: '/G14', params: { attemptId: attempt.attempt_id } } as Href);
+    } catch (err) {
+      setSubmitError((err as ApiError).message || 'Failed to submit mock exam.');
+    } finally {
+      setSubmitting(false);
+      submittingRef.current = false;
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <LoadingState message="Preparing mock exam..." />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <ErrorState title="Unable to start mock" message={error} onRetry={startExam} />
+      </View>
+    );
+  }
+
+  if (!attempt || attempt.questions.length === 0) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <EmptyState
+          title="No mock exam available"
+          description="No published mock exam questions were found."
+          actionLabel="Go Back"
+          onAction={() => router.back()}
+        />
+      </View>
+    );
+  }
+
+  const currentQ = attempt.questions[currentIndex];
+  const qBody =
+    currentQ.translations[language]?.body ||
+    currentQ.translations.en?.body ||
+    currentQ.translations.ml?.body ||
+    'Question unavailable';
+  const mins = Math.floor(remainingSeconds / 60);
+  const secs = String(remainingSeconds % 60).padStart(2, '0');
+  const selectedKey = answers[currentQ.question_id];
 
   return (
-    <View style={{ flex: 1, padding: spacing.md }}>
-      <Card
-        style={{
-          backgroundColor: colors.warningBg,
-          borderColor: colors.warningBorder,
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 10,
-          padding: spacing.md,
-        }}
-      >
-        <Text style={{ color: colors.saffron, fontWeight: '900', fontSize: 12 }}>
-          ⏱ {String(minutes).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 12 }}>
+      <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '900' }}>
+          Q {currentIndex + 1} / {attempt.questions.length}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setSubmitVisible(true)}
-          style={{
-            backgroundColor: colors.emerald,
-            borderRadius: radius.md,
-            paddingHorizontal: 12,
-            paddingVertical: 9,
-          }}
-        >
-          <Text style={{ color: colors.onPrimary, fontSize: 11, fontWeight: '800' }}>Submit</Text>
-        </Pressable>
+        <Text style={{ color: remainingSeconds < 300 ? colors.crimson : colors.text, fontSize: 13, fontWeight: '900' }}>
+          ⏱ {mins}:{secs}
+        </Text>
       </Card>
 
-      <Card>
-        <Text style={{ color: colors.secondary, fontSize: 9 }}>
-          Question {questionIndex + 1} of 100 • +1.00 / -0.33
-        </Text>
-        <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800', lineHeight: 20, marginTop: 8 }}>
-          {current.question}
-        </Text>
-        {current.options.map((option, index) => {
-          const selected = answers[questionIndex] === index;
+      {submitError ? (
+        <Text style={{ color: colors.crimson, fontSize: 12, fontWeight: '700' }}>{submitError}</Text>
+      ) : null}
+
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: colors.text, fontSize: 14, fontWeight: '800', lineHeight: 21 }}>{qBody}</Text>
+        {currentQ.options.map((opt) => {
+          const isSelected = selectedKey === opt.key;
+          const label = opt.texts[language] || opt.texts.en || opt.texts.ml || opt.key;
           return (
             <Pressable
-              key={option}
+              key={opt.key}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              onPress={() => setAnswers((value) => ({ ...value, [questionIndex]: index }))}
+              accessibilityState={{ selected: isSelected }}
+              onPress={() => setAnswers((prev) => ({ ...prev, [currentQ.question_id]: opt.key }))}
               style={{
-                marginTop: 8,
                 borderWidth: 2,
-                borderColor: selected ? colors.cobalt : colors.border,
+                borderColor: isSelected ? colors.primary : colors.border,
                 borderRadius: radius.md,
-                backgroundColor: selected ? colors.infoBg : colors.surface,
+                backgroundColor: isSelected ? '#EEF4FF' : colors.surface,
                 padding: 12,
-                flexDirection: 'row',
-                justifyContent: 'space-between',
               }}
             >
-              <Text style={{ color: colors.text, fontSize: 11, fontWeight: '700' }}>
-                {String.fromCharCode(65 + index)}. {option}
+              <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>
+                {opt.key}. {label}
               </Text>
-              {selected ? <Text style={{ color: colors.cobalt, fontWeight: '900' }}>✓</Text> : null}
             </Pressable>
           );
         })}
+
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: Boolean(reviewMarks[currentQ.question_id]) }}
+          onPress={() =>
+            setReviewMarks((prev) => ({
+              ...prev,
+              [currentQ.question_id]: !prev[currentQ.question_id],
+            }))
+          }
+          style={{ marginTop: 4 }}
+        >
+          <Text style={{ color: colors.saffron, fontSize: 11, fontWeight: '800' }}>
+            {reviewMarks[currentQ.question_id] ? '★ Marked for Review' : '☆ Mark for Review'}
+          </Text>
+        </Pressable>
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            setMarked((value) => (value.includes(questionIndex) ? value : [...value, questionIndex]))
-          }
-          style={{
-            flex: 1,
-            backgroundColor: colors.indigoBg,
-            borderRadius: radius.md,
-            alignItems: 'center',
-            paddingVertical: 12,
-          }}
-        >
-          <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}>Mark Review</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setQuestionIndex((value) => Math.max(0, value - 1))}
-          style={{
-            flex: 1,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: radius.md,
-            alignItems: 'center',
-            paddingVertical: 12,
-          }}
-        >
-          <Text style={{ color: colors.text, fontSize: 10, fontWeight: '800' }}>Previous</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPaletteVisible(true)}
-          style={{
-            flex: 1,
-            backgroundColor: colors.primary,
-            borderRadius: radius.md,
-            alignItems: 'center',
-            paddingVertical: 12,
-          }}
-        >
-          <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '800' }}>Grid</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setQuestionIndex((value) => value + 1)}
-          style={{
-            flex: 1,
-            backgroundColor: colors.cobalt,
-            borderRadius: radius.md,
-            alignItems: 'center',
-            paddingVertical: 12,
-          }}
-        >
-          <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '800' }}>Next</Text>
-        </Pressable>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <PrimaryButton
+          label="Previous"
+          variant="secondary"
+          disabled={currentIndex === 0}
+          onPress={() => setCurrentIndex((v) => Math.max(0, v - 1))}
+          style={{ flex: 1 }}
+        />
+        <PrimaryButton
+          label="Next"
+          disabled={currentIndex >= attempt.questions.length - 1}
+          onPress={() => setCurrentIndex((v) => Math.min(attempt.questions.length - 1, v + 1))}
+          style={{ flex: 1 }}
+        />
       </View>
 
-      <Modal
-        transparent
-        visible={paletteVisible}
-        animationType="fade"
-        onRequestClose={() => setPaletteVisible(false)}
-      >
-        <Pressable
-          onPress={() => setPaletteVisible(false)}
-          style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}
-        >
-          <Pressable
-            style={{
-              backgroundColor: colors.surface,
-              borderTopLeftRadius: radius.xl,
-              borderTopRightRadius: radius.xl,
-              padding: spacing.lg,
-            }}
-          >
-            <SectionTitle>Question Palette</SectionTitle>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-              {Array.from({ length: 20 }).map((_, index) => {
-                const answered = answers[index] !== undefined;
-                const isMarked = marked.includes(index);
-                return (
-                  <Pressable
-                    key={index}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      setQuestionIndex(index);
-                      setPaletteVisible(false);
-                    }}
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 10,
-                      backgroundColor: answered
-                        ? colors.emerald
-                        : isMarked
-                          ? colors.primary
-                          : colors.slate100,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: answered || isMarked ? colors.onPrimary : colors.text,
-                        fontWeight: '800',
-                        fontSize: 11,
-                      }}
-                    >
-                      {index + 1}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      <Modal
-        transparent
-        visible={submitVisible}
-        animationType="fade"
-        onRequestClose={() => setSubmitVisible(false)}
-      >
-        <Pressable
-          onPress={() => setSubmitVisible(false)}
-          style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg }}
-        >
-          <Pressable style={{ backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg }}>
-            <SectionTitle>Submit Test Confirmation</SectionTitle>
-            <Text style={{ color: colors.secondary, fontSize: 11, marginTop: 8 }}>
-              Answered: {Object.keys(answers).length} • Marked: {marked.length} • Unanswered:{' '}
-              {100 - Object.keys(answers).length}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-              <PrimaryButton
-                label="Resume"
-                variant="secondary"
-                onPress={() => setSubmitVisible(false)}
-                style={{ flex: 1 }}
-              />
-              <PrimaryButton
-                label="Confirm Submit"
-                onPress={() => {
-                  setSubmitVisible(false);
-                  setSeconds(0);
-                  router.push(screenHref('G14'));
-                }}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </View>
+      <PrimaryButton
+        label={submitting ? 'Submitting...' : 'Submit Exam'}
+        disabled={submitting}
+        onPress={handleSubmit}
+      />
+    </ScrollView>
   );
 }

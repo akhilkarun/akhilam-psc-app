@@ -15,6 +15,7 @@ export type LoginFormErrors = Partial<Record<'identifier' | 'password' | 'google
 
 export type RegisterFormValues = {
   fullName: string;
+  stateId: string;
   districtId: string;
   qualification: string;
   customQualification: string;
@@ -29,6 +30,7 @@ export type RegisterFormValues = {
 export type RegisterFormErrors = Partial<
   Record<
     | 'fullName'
+    | 'stateId'
     | 'districtId'
     | 'qualification'
     | 'customQualification'
@@ -225,6 +227,10 @@ export function validateRegisterFormKeys(values: RegisterFormValues): RegisterEr
     errors.fullName = 'validation.fullNameMaxLength';
   }
 
+  if (!values.stateId.trim()) {
+    errors.stateId = 'validation.stateRequired';
+  }
+
   if (!values.districtId.trim()) {
     errors.districtId = 'validation.districtRequired';
   }
@@ -287,6 +293,10 @@ export function validateRegisterForm(values: RegisterFormValues): RegisterFormEr
     errors.fullName = `Full name must be ${FULL_NAME_MAX_LENGTH} characters or fewer.`;
   }
 
+  if (!values.stateId.trim()) {
+    errors.stateId = 'Please select your state.';
+  }
+
   if (!values.districtId.trim()) {
     errors.districtId = 'Please select your home district.';
   }
@@ -337,6 +347,13 @@ export function validateRegisterForm(values: RegisterFormValues): RegisterFormEr
   }
 
   return errors;
+}
+
+export function validateOtpDigitsKey(digits: readonly string[]): TranslationKey | undefined {
+  if (digits.length !== 6 || digits.some((d) => !/^\d$/.test(d))) {
+    return 'validation.otpIncomplete';
+  }
+  return undefined;
 }
 
 export function validateForgotPasswordFormKey(

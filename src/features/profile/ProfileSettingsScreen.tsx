@@ -1,34 +1,104 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { type Href, useRouter } from 'expo-router';
+import { ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card } from '../../components/ui/AppPrimitives';
 import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../stores/authStore';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
+import { profileApiService, type UserProfileData } from './services/profileApiService';
 
 export function ProfileSettingsScreen() {
+  const router = useRouter();
   const { colors, spacing } = useAppTheme();
   const language = useAppStore((state) => state.language);
   const setLanguage = useAppStore((state) => state.setLanguage);
   const dark = useAppStore((state) => state.dark);
   const toggleTheme = useAppStore((state) => state.toggleTheme);
-  const resetDemo = useAppStore((state) => state.resetDemo);
+  const authUser = useAuthStore((state) => state.user);
 
-  const rows: readonly { label: string; value: string; onPress?: () => void; danger?: boolean }[] = [
+  const [profile, setProfile] = useState<UserProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await profileApiService.fetchProfile();
+      setProfile(data);
+    } catch (err) {
+      setError((err as ApiError).message || 'Unable to load profile.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProfile().catch(() => undefined);
+  }, [loadProfile]);
+
+  const handleLanguageToggle = async () => {
+    const next = language === 'ml' ? 'en' : 'ml';
+    setLanguage(next);
+    profileApiService.updatePreferences({ language: next }).catch(() => undefined);
+  };
+
+  const handleThemeToggle = () => {
+    const nextTheme = dark ? 'light' : 'dark';
+    toggleTheme();
+    profileApiService.updatePreferences({ theme: nextTheme }).catch(() => undefined);
+  };
+
+  if (loading && !profile && !authUser) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <LoadingState message="Loading profile..." />
+      </View>
+    );
+  }
+
+  if (error && !profile && !authUser) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
+        <ErrorState title="Profile Unavailable" message={error} onRetry={loadProfile} />
+      </View>
+    );
+  }
+
+  const displayName = profile?.name ?? authUser?.name ?? 'Student';
+  const initials = displayName.slice(0, 2).toUpperCase();
+  const subtitle = [profile?.qualification?.toUpperCase(), profile?.district].filter(Boolean).join(' • ') || (profile?.is_guest ? 'Guest Account' : 'Verified Account');
+
+  const rows: readonly { label: string; value: string; onPress?: () => void }[] = [
     {
       label: 'Language Preference',
       value: language === 'ml' ? 'മലയാളം' : 'English',
-      onPress: () => setLanguage(language === 'ml' ? 'en' : 'ml'),
+      onPress: handleLanguageToggle,
     },
     {
       label: 'Theme',
       value: dark ? 'Dark' : 'Light',
-      onPress: toggleTheme,
+      onPress: handleThemeToggle,
     },
-    { label: 'Notifications', value: 'Enabled' },
-    { label: 'Subscription', value: 'Free Demo • 18 queries left' },
-    { label: 'Reset Demo', value: 'Restore initial app state', onPress: resetDemo, danger: true },
+    {
+      label: 'Daily Study Goal',
+      value: profile?.goals?.daily_minutes ? `${profile.goals.daily_minutes} mins/day` : 'Not set',
+      onPress: () => router.push('/onboarding/goals' as Href),
+    },
+    {
+      label: 'Help & Account',
+      value: 'Manage account & privacy',
+      onPress: () => router.push('/L10' as Href),
+    },
   ];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 10 }}>
+    <ScrollView
+      contentContainerStyle={{ padding: spacing.md, gap: 10, flexGrow: 1 }}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={loadProfile} />}
+    >
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View
           style={{
@@ -40,24 +110,19 @@ export function ProfileSettingsScreen() {
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: colors.onPrimary, fontSize: 18, fontWeight: '900' }}>AK</Text>
+          <Text style={{ color: colors.onPrimary, fontSize: 18, fontWeight: '900' }}>{initials}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.text, fontSize: 14, fontWeight: '900' }}>Akhil Krishnan</Text>
-          <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 3 }}>
-            Degree Prelims • Kozhikode
-          </Text>
+          <Text style={{ color: colors.text, fontSize: 14, fontWeight: '900' }}>{displayName}</Text>
+          <Text style={{ color: colors.secondary, fontSize: 11, marginTop: 3 }}>{subtitle}</Text>
         </View>
-        <Text style={{ color: colors.saffron, fontSize: 10, fontWeight: '800' }}>Edit →</Text>
       </Card>
 
       {rows.map((row) => (
         <Pressable key={row.label} accessibilityRole="button" onPress={row.onPress}>
           <Card style={{ flexDirection: 'row', justifyContent: 'space-between', padding: spacing.md }}>
             <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>{row.label}</Text>
-            <Text style={{ color: row.danger ? colors.crimson : colors.secondary, fontSize: 10 }}>
-              {row.value}
-            </Text>
+            <Text style={{ color: colors.secondary, fontSize: 11 }}>{row.value}</Text>
           </Card>
         </Pressable>
       ))}
