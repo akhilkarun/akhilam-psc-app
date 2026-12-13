@@ -13,17 +13,18 @@ export function PyqLibraryScreen() {
   const { colors, radius, spacing } = useAppTheme();
   const { language } = useTranslation();
   const [filter, setFilter] = useState('');
+  const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
   const [papers, setPapers] = useState<PyqPaperSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPapers = useCallback(async (q?: string) => {
+  const loadPapers = useCallback(async (q?: string, yearOverride?: number) => {
     setLoading(true);
     setError(null);
     try {
-      const parsedYear = q && /^\d{4}$/.test(q.trim()) ? Number(q.trim()) : undefined;
+      const parsedYear = yearOverride ?? (q && /^\d{4}$/.test(q.trim()) ? Number(q.trim()) : undefined);
       const list = await catalogApiService.fetchPyqPapers({
-        q: parsedYear ? undefined : q,
+        q: q && !/^\d{4}$/.test(q.trim()) ? q : undefined,
         year: parsedYear,
       });
       setPapers(list);
@@ -36,10 +37,10 @@ export function PyqLibraryScreen() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadPapers(filter).catch(() => undefined);
+      loadPapers(filter, selectedYear).catch(() => undefined);
     }, 300);
     return () => clearTimeout(timer);
-  }, [filter, loadPapers]);
+  }, [filter, selectedYear, loadPapers]);
 
   return (
     <ScrollView
@@ -62,6 +63,31 @@ export function PyqLibraryScreen() {
           fontSize: 12,
         }}
       />
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {[undefined, 2026, 2025, 2024, 2023].map((yr) => {
+          const active = selectedYear === yr;
+          return (
+            <Pressable
+              key={yr ?? 'all'}
+              accessibilityRole="button"
+              onPress={() => setSelectedYear(yr)}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: active ? colors.primary : colors.border,
+                backgroundColor: active ? colors.primary : colors.surface,
+              }}
+            >
+              <Text style={{ color: active ? colors.onPrimary : colors.text, fontSize: 11, fontWeight: '700' }}>
+                {yr ? String(yr) : 'All Years'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       {loading && papers.length === 0 ? (
         <LoadingState message="Loading PYQ library..." />
@@ -100,7 +126,7 @@ export function PyqLibraryScreen() {
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/E10', params: { paperId: paper.id } } as Href)}
+                  onPress={() => router.push(`/pyq/${paper.id}` as Href)}
                   style={{
                     flex: 1,
                     borderWidth: 1,
@@ -110,7 +136,7 @@ export function PyqLibraryScreen() {
                     paddingVertical: 10,
                   }}
                 >
-                  <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>Open Paper</Text>
+                  <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>Open Set →</Text>
                 </Pressable>
               </View>
             </Card>

@@ -19,12 +19,26 @@ export type SubjectItem = {
   }>;
 };
 
-export type SyllabusNode = {
+export type SyllabusTopic = {
   id: string;
-  title_en: string;
-  title_ml?: string | null;
+  name_en: string;
+  name_ml?: string | null;
   weightage?: number | null;
-  children?: SyllabusNode[];
+};
+
+export type SyllabusChapter = {
+  id: string;
+  name_en: string;
+  name_ml?: string | null;
+  topics?: SyllabusTopic[];
+};
+
+export type SyllabusSubject = {
+  id: string;
+  name_en: string;
+  name_ml?: string | null;
+  weightage?: number | null;
+  chapters?: SyllabusChapter[];
 };
 
 export type PyqPaperSummary = {
@@ -49,21 +63,68 @@ export type ApiQuestion = {
   explanations?: Array<{ lang: string; kind: string; body: string }>;
 };
 
+export type ExaminationDetail = {
+  id: string;
+  slug: string;
+  short_code?: string | null;
+  name_en: string;
+  name_ml?: string | null;
+  department?: string | null;
+  category?: { id: string; name_en: string; name_ml?: string | null } | null;
+  pattern: {
+    total_questions: number;
+    duration_minutes: number;
+    marks_per_question: number;
+    negative_ratio: number;
+    sections?: Array<{ subject?: string; name?: string; marks?: number; questions?: number }>;
+  };
+  counts?: { pyq_papers: number; mocks: number; notes: number };
+  syllabus_pdf_available?: boolean;
+  user?: { enrolled: boolean } | null;
+};
+
+export type TopicDetail = {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_ml?: string | null;
+  subject_id: string;
+  chapter_id: string;
+  mastery: { pct: number; confidence: string; status: string };
+  counts: {
+    questions: number;
+    attempted: number;
+    bookmarked: number;
+    difficult: number;
+    notes: number;
+    audio_tracks: number;
+  };
+};
+
 export const catalogApiService = {
+  async fetchExaminationDetail(examId: string): Promise<ExaminationDetail> {
+    const res = await apiRequest<ApiSuccessEnvelope<ExaminationDetail>>(`/api/v1/examinations/${examId}`);
+    return res.data;
+  },
+
+  async fetchTopicDetail(topicId: string): Promise<TopicDetail> {
+    const res = await apiRequest<ApiSuccessEnvelope<TopicDetail>>(`/api/v1/topics/${topicId}`);
+    return res.data;
+  },
+
   async fetchSubjects(examId?: string): Promise<SubjectItem[]> {
     const res = await apiRequest<ApiSuccessEnvelope<{ subjects?: SubjectItem[] } | SubjectItem[]>>(
       '/api/v1/subjects',
-      { query: examId ? { exam_id: examId, include: 'chapters,topics' } : { include: 'chapters,topics' } },
+      { query: examId ? { exam_id: examId, depth: 'topic' } : { depth: 'topic' } },
     );
     return Array.isArray(res.data) ? res.data : res.data.subjects ?? [];
   },
 
-  async fetchSyllabus(examId: string): Promise<SyllabusNode[]> {
-    const res = await apiRequest<ApiSuccessEnvelope<{ syllabus?: SyllabusNode[]; nodes?: SyllabusNode[] } | SyllabusNode[]>>(
-      `/api/v1/examinations/${examId}/syllabus`,
-    );
-    if (Array.isArray(res.data)) return res.data;
-    return res.data.syllabus ?? res.data.nodes ?? [];
+  async fetchSyllabus(examId: string): Promise<SyllabusSubject[]> {
+    const res = await apiRequest<
+      ApiSuccessEnvelope<{ subjects?: SyllabusSubject[]; syllabus?: { subjects?: SyllabusSubject[] } }>
+    >(`/api/v1/examinations/${examId}/syllabus`);
+    return res.data.subjects ?? res.data.syllabus?.subjects ?? [];
   },
 
   async fetchTopicQuestions(topicId: string, page = 1): Promise<ApiQuestion[]> {

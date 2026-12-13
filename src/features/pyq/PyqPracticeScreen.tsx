@@ -10,7 +10,7 @@ import type { ApiError } from '../../types';
 import { type ApiQuestion, catalogApiService } from '../exams/services/catalogApiService';
 
 export function PyqPracticeScreen() {
-  const params = useLocalSearchParams<{ examId?: string; paperId?: string }>();
+  const params = useLocalSearchParams<{ examId?: string; paperId?: string; initialIndex?: string }>();
   const { colors, radius, spacing } = useAppTheme();
   const { language } = useTranslation();
   const primaryExamId = useOnboardingStore((state) => state.primaryExamId);
@@ -29,17 +29,18 @@ export function PyqPracticeScreen() {
     setLoading(true);
     setError(null);
     try {
+      let loadedQuestions: ApiQuestion[] = [];
       if (params.paperId) {
         const paper = await catalogApiService.fetchPyqPaperDetail(params.paperId);
         setPaperTitle(language === 'ml' ? (paper.title_ml || paper.title_en) : paper.title_en);
-        setQuestions(paper.questions ?? []);
+        loadedQuestions = paper.questions ?? [];
       } else if (examId) {
-        const list = await catalogApiService.fetchExamQuestions(examId);
-        setQuestions(list);
-      } else {
-        setQuestions([]);
+        loadedQuestions = await catalogApiService.fetchExamQuestions(examId);
       }
-      setIndex(0);
+      setQuestions(loadedQuestions);
+      const parsedIdx = Number(params.initialIndex ?? 0);
+      const safeIdx = Number.isFinite(parsedIdx) && parsedIdx >= 0 && parsedIdx < loadedQuestions.length ? parsedIdx : 0;
+      setIndex(safeIdx);
       setSelectedKey(null);
       setReportStatus(null);
     } catch (err) {
@@ -47,7 +48,7 @@ export function PyqPracticeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [examId, language, params.paperId]);
+  }, [examId, language, params.initialIndex, params.paperId]);
 
   useEffect(() => {
     loadQuestions().catch(() => undefined);
@@ -121,6 +122,11 @@ export function PyqPracticeScreen() {
         <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800', lineHeight: 20, marginTop: 8 }}>
           {body}
         </Text>
+        {current.translations.en?.body && current.translations.ml?.body ? (
+          <Text style={{ color: colors.secondary, fontSize: 12, lineHeight: 18, marginTop: 4 }}>
+            {language === 'ml' ? current.translations.en.body : current.translations.ml.body}
+          </Text>
+        ) : null}
         {current.options.map((opt) => {
           const isSelected = selectedKey === opt.key;
           const isCorrect = opt.key === current.correct_key;
@@ -150,6 +156,16 @@ export function PyqPracticeScreen() {
             </Pressable>
           );
         })}
+        {selectedKey && current.explanations && current.explanations.length > 0 ? (
+          <View style={{ marginTop: 12, padding: 12, borderRadius: radius.md, backgroundColor: colors.infoBg }}>
+            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800', marginBottom: 4 }}>
+              Explanation
+            </Text>
+            <Text style={{ color: colors.text, fontSize: 12, lineHeight: 18 }}>
+              {current.explanations.find((e) => e.lang === language)?.body ?? current.explanations[0].body}
+            </Text>
+          </View>
+        ) : null}
       </Card>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <PrimaryButton

@@ -4,16 +4,25 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card, PrimaryButton, SectionTitle } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
+import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
-import { type MockAttemptResult, mockExamApiService } from './services/mockExamApiService';
+import {
+  type MockAttemptResult,
+  type MockAttemptSolutionItem,
+  mockExamApiService,
+} from './services/mockExamApiService';
 
 export function MockTestResultsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ attemptId?: string }>();
   const { colors, spacing } = useAppTheme();
+  const { language } = useTranslation();
 
   const [result, setResult] = useState<MockAttemptResult | null>(null);
+  const [solutions, setSolutions] = useState<MockAttemptSolutionItem[]>([]);
+  const [showSolutions, setShowSolutions] = useState(false);
+  const [loadingSolutions, setLoadingSolutions] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +46,26 @@ export function MockTestResultsScreen() {
   useEffect(() => {
     loadResult().catch(() => undefined);
   }, [loadResult]);
+
+  const handleToggleSolutions = async () => {
+    if (showSolutions) {
+      setShowSolutions(false);
+      return;
+    }
+    if (solutions.length > 0) {
+      setShowSolutions(true);
+      return;
+    }
+    if (!params.attemptId) return;
+    setLoadingSolutions(true);
+    try {
+      const list = await mockExamApiService.fetchSolutions(params.attemptId);
+      setSolutions(list);
+      setShowSolutions(true);
+    } finally {
+      setLoadingSolutions(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -99,7 +128,9 @@ export function MockTestResultsScreen() {
               key={item.section ?? item.name ?? String(idx)}
               style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 9 }}
             >
-              <Text style={{ color: colors.text, fontSize: 11 }}>{item.section ?? item.name ?? `Section ${idx + 1}`}</Text>
+              <Text style={{ color: colors.text, fontSize: 11 }}>
+                {item.section ?? item.name ?? `Section ${idx + 1}`}
+              </Text>
               <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '900' }}>
                 {item.accuracy_pct !== undefined ? `${item.accuracy_pct}%` : item.score ?? ''}
               </Text>
@@ -107,6 +138,41 @@ export function MockTestResultsScreen() {
           ))}
         </Card>
       ) : null}
+
+      <PrimaryButton
+        label={loadingSolutions ? 'Loading Solutions...' : showSolutions ? 'Hide Solutions' : 'Review Solutions'}
+        disabled={loadingSolutions}
+        onPress={handleToggleSolutions}
+      />
+
+      {showSolutions
+        ? solutions.map((sol, idx) => {
+            const body =
+              sol.translations[language]?.body ||
+              sol.translations.en?.body ||
+              sol.translations.ml?.body ||
+              'Question';
+            const exp =
+              sol.explanations.find((e) => e.lang === language)?.body ?? sol.explanations[0]?.body;
+            return (
+              <Card key={`${sol.question_id}-${idx}`} style={{ gap: 6 }}>
+                <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>
+                  Q{idx + 1}. {body}
+                </Text>
+                <Text
+                  style={{
+                    color: sol.is_correct ? colors.emerald : colors.crimson,
+                    fontSize: 11,
+                    fontWeight: '800',
+                  }}
+                >
+                  Your Answer: {sol.selected_key ?? 'Skipped'} • Correct: {sol.correct_key ?? '—'} ({sol.marks_awarded} marks)
+                </Text>
+                {exp ? <Text style={{ color: colors.secondary, fontSize: 11 }}>{exp}</Text> : null}
+              </Card>
+            );
+          })
+        : null}
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <PrimaryButton

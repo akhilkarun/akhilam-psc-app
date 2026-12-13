@@ -10,9 +10,11 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import type { Href } from 'expo-router';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store/appStore';
 import { useAppTheme } from '../../theme';
+import { AppBackButton } from '../navigation/AppBackButton';
 
 const BRAND_LOGO = require('../../../assets/logo.png') as ImageSourcePropType;
 
@@ -125,14 +127,19 @@ export function AppHeader({
   title,
   subtitle,
   onBack,
+  showBack,
+  fallbackHref,
   right,
 }: {
   title: string;
   subtitle?: string;
   onBack?: () => void;
+  showBack?: boolean;
+  fallbackHref?: Href;
   right?: ReactNode;
 }) {
   const { colors, spacing } = useAppTheme();
+  const shouldShowBack = showBack ?? Boolean(onBack);
   return (
     <View
       style={{
@@ -145,26 +152,12 @@ export function AppHeader({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: spacing.sm,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: spacing.sm }}>
-        {onBack ? (
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 18, color: colors.text }}>←</Text>
-          </Pressable>
+        {shouldShowBack ? (
+          <AppBackButton onPress={onBack} fallbackHref={fallbackHref} />
         ) : null}
         <AppLogo size={38} />
         <View style={{ flex: 1 }}>

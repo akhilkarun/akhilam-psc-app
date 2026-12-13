@@ -3,7 +3,68 @@ import { useAppStore } from '../../../store/appStore';
 import { useAuthStore } from '../../../stores/authStore';
 import type { ApiSuccessEnvelope } from '../../../types';
 
+export type MeProfileResponse = {
+  id: string;
+  name?: string | null;
+  onboarding_completed: boolean;
+  daily_goal_minutes?: number;
+  district_detail?: { id: string; code?: string; name_en: string; name_ml?: string | null } | null;
+  primary_exam_domain?: {
+    id: string;
+    slug: string;
+    code: string;
+    name_en: string;
+    name_ml?: string | null;
+  } | null;
+  primary_exam_category?: {
+    id: string;
+    slug: string;
+    level: string;
+    name_en: string;
+    name_ml?: string | null;
+    domain_slug?: string | null;
+  } | null;
+  primary_exam?: {
+    id: string;
+    slug: string;
+    short_code?: string | null;
+    name_en: string;
+    name_ml?: string | null;
+  } | null;
+  target_exams_detail?: Array<{
+    id: string;
+    slug: string;
+    short_code?: string | null;
+    name_en: string;
+    name_ml?: string | null;
+    is_primary?: boolean;
+  }>;
+};
+
+export type ExamDomainItem = {
+  id: string;
+  slug: string;
+  code: string;
+  authority_acronym?: string | null;
+  launch_status: string;
+  name_en: string;
+  name_ml?: string | null;
+};
+
 export const onboardingApiService = {
+  async fetchMe(): Promise<MeProfileResponse> {
+    const res = await apiRequest<ApiSuccessEnvelope<MeProfileResponse>>('/api/v1/me');
+    return res.data;
+  },
+
+  async fetchExamDomains(): Promise<ExamDomainItem[]> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ domains?: ExamDomainItem[] }>>(
+      '/api/v1/examinations',
+      { auth: false },
+    );
+    return res.data.domains ?? [];
+  },
+
   async saveMainExamCategory(examCategoryId: string): Promise<void> {
     await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/me/preferences/main-exam-category', {
       method: 'PUT',
@@ -46,6 +107,7 @@ export const onboardingApiService = {
 
     if (params.onboardingCompleted !== false) {
       useAuthStore.getState().updateUser({ onboarding_completed: true });
+      useAppStore.getState().completeOnboarding();
     }
   },
 };

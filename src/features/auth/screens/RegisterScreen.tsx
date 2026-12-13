@@ -13,6 +13,7 @@ import { PasswordInput } from '../components/PasswordInput';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 import { SelectDropdownModal, type SelectOption } from '../components/SelectDropdownModal';
 import { TermsCheckbox } from '../components/TermsCheckbox';
+import { resolvePostAuthRoute } from '../../onboarding/services/onboardingRouter';
 import { authApiService } from '../services/authApiService';
 import {
   type RegisterErrorKeys,
@@ -157,7 +158,8 @@ export function RegisterScreen() {
       });
 
       setValues((prev) => ({ ...prev, password: '', confirmPassword: '' }));
-      router.replace('/onboarding/main-target' as Href);
+      const nextRoute = await resolvePostAuthRoute();
+      router.replace(nextRoute);
     } catch (err) {
       const apiErr = err as ApiError;
       const fe = apiErr.fieldErrors ?? {};
@@ -184,6 +186,7 @@ export function RegisterScreen() {
 
   return (
     <AuthLayout
+      showBack
       title={t('auth.registerTitle')}
       subtitle={t('auth.registerSubtitle')}
     >

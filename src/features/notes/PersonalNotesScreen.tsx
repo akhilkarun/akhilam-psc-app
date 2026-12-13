@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { type Href, useRouter } from 'expo-router';
 import { EmptyState, LoadingState } from '../../components/feedback/StateViews';
 import { Card, PrimaryButton, SectionTitle } from '../../components/ui/AppPrimitives';
+import { useHardwareBack } from '../../hooks/useHardwareBack';
 import { generateUuidV4 } from '../../services/secureSessionStorage';
 import { useAuthStore } from '../../stores/authStore';
 import { useAppTheme } from '../../theme';
@@ -10,6 +12,7 @@ import type { ApiError } from '../../types';
 import { type ServerNote, workspaceApiService } from './services/workspaceApiService';
 
 export function PersonalNotesScreen() {
+  const router = useRouter();
   const { colors, radius, spacing } = useAppTheme();
   const userId = useAuthStore((state) => state.user?.id ?? 'guest');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -22,6 +25,27 @@ export function PersonalNotesScreen() {
   const [body, setBody] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const savingRef = useRef(false);
+
+  const hasUnsavedChanges = title.trim().length > 0 || body.trim().length > 0;
+  useHardwareBack(() => {
+    if (!hasUnsavedChanges) return false;
+    Alert.alert(
+      'Discard Unsaved Note?',
+      'You have unsaved note content. Leave without saving?',
+      [
+        { text: 'Stay', style: 'cancel' },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/C1' as Href);
+          },
+        },
+      ],
+    );
+    return true;
+  }, hasUnsavedChanges);
 
   const loadNotes = useCallback(async () => {
     setLoading(true);

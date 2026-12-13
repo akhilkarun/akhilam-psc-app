@@ -244,7 +244,7 @@ export function DashboardScreen() {
                 </Text>
                 <PrimaryButton
                   label={dashboard.daily_quiz.attempted ? 'View Daily Quiz' : 'Start Daily Quiz'}
-                  onPress={() => navigate('/G1' as Href)}
+                  onPress={() => navigate('/daily-quiz' as Href)}
                 />
               </>
             ) : null}

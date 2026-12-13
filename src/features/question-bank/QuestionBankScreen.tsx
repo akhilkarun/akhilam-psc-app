@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
-import { Card } from '../../components/ui/AppPrimitives';
+import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { useTranslation } from '../../i18n';
 import { useOnboardingStore } from '../../store/onboardingStore';
 import { useAppTheme } from '../../theme';
@@ -57,6 +57,10 @@ export function QuestionBankScreen() {
       contentContainerStyle={{ padding: spacing.md, gap: 10, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={loadSubjects} />}
     >
+      <PrimaryButton
+        label="Custom Topic Quiz Builder →"
+        onPress={() => router.push('/topic-quiz' as Href)}
+      />
       {subjects.length === 0 ? (
         <EmptyState
           title="No subjects available"

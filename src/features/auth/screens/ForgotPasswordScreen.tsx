@@ -62,6 +62,7 @@ export function ForgotPasswordScreen() {
 
   return (
     <AuthLayout
+      showBack
       title={t('auth.forgotTitle')}
       subtitle={t('auth.forgotSubtitle')}
     >

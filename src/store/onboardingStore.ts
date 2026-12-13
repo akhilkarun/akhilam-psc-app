@@ -3,11 +3,14 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type OnboardingState = {
+  selectedDomainId: string;
+  selectedDomainSlug: string;
   selectedCategoryId: string;
   selectedExamIds: string[];
   primaryExamId: string;
   selectedDistrictId: string;
   dailyGoalMinutes: number;
+  setSelectedDomain: (domainId: string, domainSlug: string) => void;
   setSelectedCategoryId: (categoryId: string) => void;
   setExamSelection: (examIds: string[], primaryExamId?: string) => void;
   toggleExamId: (examId: string) => boolean;
@@ -20,11 +23,20 @@ export type OnboardingState = {
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
     (set, get) => ({
+      selectedDomainId: '',
+      selectedDomainSlug: '',
       selectedCategoryId: '',
       selectedExamIds: [],
       primaryExamId: '',
       selectedDistrictId: '',
       dailyGoalMinutes: 60,
+      setSelectedDomain: (selectedDomainId, selectedDomainSlug) =>
+        set((state) => ({
+          selectedDomainId,
+          selectedDomainSlug,
+          selectedCategoryId:
+            state.selectedDomainSlug === selectedDomainSlug ? state.selectedCategoryId : '',
+        })),
       setSelectedCategoryId: (selectedCategoryId) => set({ selectedCategoryId }),
       setExamSelection: (selectedExamIds, primaryExamId) =>
         set({
@@ -60,6 +72,8 @@ export const useOnboardingStore = create<OnboardingState>()(
       setDailyGoalMinutes: (dailyGoalMinutes) => set({ dailyGoalMinutes }),
       resetOnboarding: () =>
         set({
+          selectedDomainId: '',
+          selectedDomainSlug: '',
           selectedCategoryId: '',
           selectedExamIds: [],
           primaryExamId: '',

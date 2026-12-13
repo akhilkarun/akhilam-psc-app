@@ -83,7 +83,7 @@ export function PersonalizePrepScreen() {
         onboardingCompleted: true,
       });
       completeOnboarding();
-      router.replace('/auth/success' as Href);
+      router.replace('/C1' as Href);
     } catch (err) {
       const apiErr = err as ApiError;
       if (apiErr.fieldErrors?.district_id?.[0]) {
@@ -118,14 +118,31 @@ export function PersonalizePrepScreen() {
         {submitError ? <FormErrorMessage message={submitError} /> : null}
 
         {primaryExam ? (
-          <LinearGradient colors={['#1B439B', '#102A6B']} style={styles.bannerCard}>
-            <Text style={styles.bannerEyebrow}>{t('onboarding.summaryPrimaryExam')}</Text>
-            <Text style={styles.bannerTitle}>
-              {language === 'ml' ? (primaryExam.name_ml || primaryExam.name_en) : primaryExam.name_en}
-            </Text>
-            {primaryExam.level ? (
-              <Text style={styles.bannerMeta}>{primaryExam.level.toUpperCase()}</Text>
-            ) : null}
+          <LinearGradient colors={['#17105F', '#231987']} style={styles.bannerCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.bannerEyebrow}>★ PRIMARY TARGET</Text>
+                <Text style={styles.bannerTitle}>
+                  {language === 'ml' ? (primaryExam.name_ml || primaryExam.name_en) : primaryExam.name_en}
+                </Text>
+                <Text style={styles.bannerMeta}>
+                  {primaryExam.level ? `${primaryExam.level.toUpperCase()} • ` : ''}
+                  {selectedExamIds.length} target{selectedExamIds.length > 1 ? 's' : ''} total
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/onboarding/main-target' as Href)}
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.16)',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Change</Text>
+              </Pressable>
+            </View>
           </LinearGradient>
         ) : null}
 

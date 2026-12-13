@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
@@ -9,7 +9,7 @@ import { useTranslation } from '../../i18n';
 import { useOnboardingStore } from '../../store/onboardingStore';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
-import { catalogApiService, type SyllabusNode } from './services/catalogApiService';
+import { catalogApiService, type SyllabusSubject } from './services/catalogApiService';
 
 export function SyllabusRoadmapScreen() {
   const router = useRouter();
@@ -25,9 +25,17 @@ export function SyllabusRoadmapScreen() {
     examinations.find((e) => !params.categoryId || e.category_id === params.categoryId) ??
     examinations[0];
 
-  const [nodes, setNodes] = useState<SyllabusNode[]>([]);
+  const [subjects, setSubjects] = useState<SyllabusSubject[]>([]);
+  const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const toggleSubject = (subjectId: string) => {
+    setExpandedSubjects((prev) => ({
+      ...prev,
+      [subjectId]: !(prev[subjectId] ?? true),
+    }));
+  };
 
   const loadSyllabus = useCallback(async () => {
     if (!targetExam?.id) {
@@ -38,7 +46,7 @@ export function SyllabusRoadmapScreen() {
     setError(null);
     try {
       const data = await catalogApiService.fetchSyllabus(targetExam.id);
-      setNodes(data);
+      setSubjects(data);
     } catch (err) {
       setError((err as ApiError).message || 'Unable to load syllabus.');
     } finally {
@@ -50,7 +58,7 @@ export function SyllabusRoadmapScreen() {
     loadSyllabus().catch(() => undefined);
   }, [loadSyllabus]);
 
-  if (loading && nodes.length === 0) {
+  if (loading && subjects.length === 0) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
         <LoadingState message="Loading syllabus & roadmap..." />
@@ -58,7 +66,7 @@ export function SyllabusRoadmapScreen() {
     );
   }
 
-  if (error && nodes.length === 0) {
+  if (error && subjects.length === 0) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
         <ErrorState title="Syllabus Unavailable" message={error} onRetry={loadSyllabus} />
@@ -80,7 +88,7 @@ export function SyllabusRoadmapScreen() {
         </Card>
       ) : null}
 
-      {nodes.length === 0 ? (
+      {subjects.length === 0 ? (
         <EmptyState
           title="No syllabus modules published"
           description="Syllabus details for this examination will appear once published."
@@ -88,23 +96,45 @@ export function SyllabusRoadmapScreen() {
           onAction={() => router.push(screenHref('F1'))}
         />
       ) : (
-        nodes.map((node) => {
-          const title = language === 'ml' ? (node.title_ml || node.title_en) : node.title_en;
+        subjects.map((subject) => {
+          const title = language === 'ml' ? (subject.name_ml || subject.name_en) : subject.name_en;
+          const isExpanded = expandedSubjects[subject.id] ?? true;
           return (
-            <Card key={node.id} style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800', flex: 1 }}>{title}</Text>
-                {node.weightage ? (
+            <Card key={subject.id} style={{ gap: 8 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => toggleSubject(subject.id)}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <Text style={{ color: colors.text, fontSize: 14, fontWeight: '900', flex: 1 }}>
+                  {isExpanded ? '▾ ' : '▸ '}
+                  {title}
+                </Text>
+                {subject.weightage ? (
                   <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>
-                    {node.weightage} marks
+                    {subject.weightage} marks
                   </Text>
                 ) : null}
-              </View>
-              {(node.children ?? []).map((child) => (
-                <Text key={child.id} style={{ color: colors.secondary, fontSize: 11, marginLeft: 8 }}>
-                  • {language === 'ml' ? (child.title_ml || child.title_en) : child.title_en}
-                </Text>
-              ))}
+              </Pressable>
+              {isExpanded ? (subject.chapters ?? []).map((chapter) => (
+                <View key={chapter.id} style={{ marginLeft: 6, gap: 4 }}>
+                  <Text style={{ color: colors.cobalt, fontSize: 12, fontWeight: '800' }}>
+                    {language === 'ml' ? (chapter.name_ml || chapter.name_en) : chapter.name_en}
+                  </Text>
+                  {(chapter.topics ?? []).map((topic) => (
+                    <Pressable
+                      key={topic.id}
+                      accessibilityRole="button"
+                      onPress={() => router.push(`/topics/${topic.id}` as Href)}
+                      style={{ paddingVertical: 3 }}
+                    >
+                      <Text style={{ color: colors.secondary, fontSize: 12, marginLeft: 8 }}>
+                        • {language === 'ml' ? (topic.name_ml || topic.name_en) : topic.name_en} →
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )) : null}
             </Card>
           );
         })

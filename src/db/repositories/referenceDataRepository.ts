@@ -42,13 +42,16 @@ export type ReferenceExamCategoryRecord = {
 export type ReferenceExaminationRecord = {
   id: string;
   category_id?: string | null;
+  category?: { id?: string | null; slug?: string | null; level?: string | null } | null;
   slug: string;
   name_en: string;
   name_ml?: string | null;
   short_name?: string | null;
+  short_code?: string | null;
   level?: string | null;
   stage?: string | null;
   questions_count?: number;
+  total_questions?: number;
   duration_minutes?: number;
   pyq_count?: number;
   is_active?: boolean;
@@ -173,14 +176,14 @@ export async function replaceExaminations(
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?);`,
         [
           String(item.id),
-          item.category_id ? String(item.category_id) : null,
+          (item.category_id ?? item.category?.id) ? String(item.category_id ?? item.category?.id) : null,
           item.slug,
           item.name_en,
           item.name_ml ?? item.name_en,
-          item.short_name ?? null,
-          item.level ?? null,
+          item.short_name ?? item.short_code ?? null,
+          item.level ?? item.category?.level ?? null,
           item.stage ?? null,
-          item.questions_count ?? 0,
+          item.questions_count ?? item.total_questions ?? 0,
           item.duration_minutes ?? 0,
           item.pyq_count ?? 0,
           now,

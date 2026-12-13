@@ -6,6 +6,7 @@ import {
   getExaminations,
   getQualifications,
   getStates,
+  replaceExaminations,
   type ReferenceDistrictRecord,
   type ReferenceExamCategoryRecord,
   type ReferenceExaminationRecord,
@@ -76,11 +77,15 @@ export function useReferenceData() {
         examCategories = Array.isArray(res.data) ? res.data : res.data.categories ?? [];
       }
 
-      if (examinations.length === 0) {
+      if (examinations.length === 0 || examinations.every((e) => !e.category_id)) {
         const res = await apiRequest<
           ApiSuccessEnvelope<{ examinations?: ReferenceExaminationRecord[] } | ReferenceExaminationRecord[]>
         >('/api/v1/examinations', { auth: false });
-        examinations = Array.isArray(res.data) ? res.data : res.data.examinations ?? [];
+        const rawList = Array.isArray(res.data) ? res.data : res.data.examinations ?? [];
+        if (rawList.length > 0) {
+          await replaceExaminations(db, rawList);
+          examinations = await getExaminations(db);
+        }
       }
 
       setData({ states, districts, qualifications, examCategories, examinations });

@@ -22,6 +22,7 @@ import { type TranslationKey, useTranslation } from '../../../i18n';
 import { useAppTheme } from '../../../theme';
 import { type ApiError } from '../../../types';
 import { FormErrorMessage } from '../components/FormErrorMessage';
+import { resolvePostAuthRoute } from '../../onboarding/services/onboardingRouter';
 import { authApiService } from '../services/authApiService';
 import type { OtpFlowMode } from '../services/otpService';
 import { validateOtpDigitsKey } from '../validation/authValidation';
@@ -145,7 +146,7 @@ export function OtpVerifyScreen() {
     setInfoMsg(undefined);
 
     try {
-      const result = await authApiService.verifyOtp({
+      await authApiService.verifyOtp({
         otpRef,
         otp: digits.join(''),
         purpose: 'login',
@@ -153,11 +154,8 @@ export function OtpVerifyScreen() {
 
       setVerified(true);
       setInfoMsg(t('auth.otpVerifiedSuccess'));
-      if (result.mode === 'session' && result.data.user.onboarding_completed) {
-        router.replace('/C1' as Href);
-      } else {
-        router.replace('/onboarding/main-target' as Href);
-      }
+      const nextRoute = await resolvePostAuthRoute();
+      router.replace(nextRoute);
     } catch (err) {
       const apiErr = err as ApiError;
       setErrorMsg(apiErr.fieldErrors?.otp?.[0] ?? apiErr.message ?? t('auth.otpVerifyGenericError'));

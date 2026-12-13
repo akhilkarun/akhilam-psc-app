@@ -11,6 +11,7 @@ import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { PasswordInput } from '../components/PasswordInput';
 import { TermsCheckbox } from '../components/TermsCheckbox';
 import { type ApiError } from '../../../types';
+import { resolvePostAuthRoute } from '../../onboarding/services/onboardingRouter';
 import { authApiService } from '../services/authApiService';
 import { demoGoogleAuthService } from '../services/googleAuthService';
 import {
@@ -59,16 +60,13 @@ export function LoginScreen() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const session = await authApiService.loginWithPassword({
+      await authApiService.loginWithPassword({
         identifier: identifier.trim(),
         password,
       });
       setPassword('');
-      if (session.user.onboarding_completed) {
-        router.replace('/C1' as Href);
-      } else {
-        router.replace('/onboarding/main-target' as Href);
-      }
+      const nextRoute = await resolvePostAuthRoute();
+      router.replace(nextRoute);
     } catch (err) {
       const apiErr = err as ApiError;
       const mapped: Partial<Record<'identifier' | 'password', string>> = {};

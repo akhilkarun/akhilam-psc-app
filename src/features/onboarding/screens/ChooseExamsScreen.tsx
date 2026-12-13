@@ -40,10 +40,17 @@ export function ChooseExamsScreen() {
   }, [examinations, selectedCategoryId]);
 
   useEffect(() => {
-    if (categoryExams.length > 0 && selectedExamIds.length === 0) {
-      setExamSelection([categoryExams[0].id], categoryExams[0].id);
+    if (categoryExams.length === 0) return;
+    const validIds = new Set(categoryExams.map((e) => e.id));
+    const pruned = selectedExamIds.filter((id) => validIds.has(id));
+    if (pruned.length !== selectedExamIds.length || pruned.length === 0) {
+      if (pruned.length > 0) {
+        setExamSelection(pruned, validIds.has(primaryExamId) ? primaryExamId : pruned[0]);
+      } else {
+        setExamSelection([categoryExams[0].id], categoryExams[0].id);
+      }
     }
-  }, [categoryExams, selectedExamIds.length, setExamSelection]);
+  }, [categoryExams, primaryExamId, selectedExamIds, setExamSelection]);
 
   const availableLevels = useMemo(() => {
     const set = new Set<string>();
@@ -62,9 +69,14 @@ export function ChooseExamsScreen() {
 
   const handleToggle = (examId: string) => {
     setErrorMsg(undefined);
+    const alreadySelected = selectedExamIds.includes(examId);
     const ok = toggleExamId(examId);
     if (!ok) {
-      setErrorMsg(t('onboarding.keepOneTargetError'));
+      setErrorMsg(
+        alreadySelected
+          ? t('onboarding.keepOneTargetError')
+          : 'You can select up to 5 target exams.',
+      );
     }
   };
 
@@ -117,6 +129,7 @@ export function ChooseExamsScreen() {
       <OnboardingStepBar step={2} hint={t('onboarding.chooseExamsHint')} />
 
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,

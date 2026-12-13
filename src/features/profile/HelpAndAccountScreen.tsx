@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import { Card } from '../../components/ui/AppPrimitives';
+import { useOnboardingStore } from '../../store/onboardingStore';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
 import { authApiService } from '../auth/services/authApiService';
@@ -22,6 +23,7 @@ export function HelpAndAccountScreen() {
     setErrorMsg(null);
     try {
       await authApiService.logout('current');
+      useOnboardingStore.getState().resetOnboarding();
       router.replace('/login' as Href);
     } catch (err) {
       setErrorMsg((err as ApiError).message || 'Unable to log out cleanly.');

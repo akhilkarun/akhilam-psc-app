@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams } from 'expo-router';
 import { AppHeader, LanguageToggle } from '../src/components/ui/AppPrimitives';
 import { getScreenMeta, isValidScreenId, type ScreenId } from '../src/config/routes';
 import { AiBilingualChatScreen } from '../src/features/ai-mentor/AiBilingualChatScreen';
@@ -80,7 +80,6 @@ const SCREEN_COMPONENTS: Record<ScreenId, ComponentType> = {
 
 export default function ScreenRoute() {
   const { screen } = useLocalSearchParams<{ screen?: string }>();
-  const router = useRouter();
 
   if (!isValidScreenId(screen)) {
     return (
@@ -92,13 +91,15 @@ export default function ScreenRoute() {
 
   const meta = getScreenMeta(screen);
   const ScreenComponent = SCREEN_COMPONENTS[screen];
-  const hideHeader = screen === 'A1' || screen === 'C1';
+  const hideHeader = screen === 'A1' || screen === 'C1' || screen === 'G6';
+  const showBack = screen !== 'A1' && screen !== 'C1' && screen !== 'B1';
 
   const header = hideHeader ? undefined : (
     <AppHeader
       title={meta.title}
       subtitle={meta.code}
-      onBack={meta.hideNav ? () => router.back() : undefined}
+      showBack={showBack}
+      fallbackHref={meta.category === 'auth' ? ('/login' as Href) : ('/C1' as Href)}
       right={<LanguageToggle />}
     />
   );

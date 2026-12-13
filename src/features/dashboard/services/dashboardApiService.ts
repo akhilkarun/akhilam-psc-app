@@ -68,12 +68,19 @@ export type DashboardPayload = {
 
 export type PscAlertItem = {
   id: string;
+  alert_type?: string;
+  notification_no?: string | null;
   title_en?: string;
   title_ml?: string;
   title?: string;
   summary_en?: string;
   summary_ml?: string;
   summary?: string;
+  official_source_url?: string | null;
+  application_start_date?: string | null;
+  application_end_date?: string | null;
+  exam_date?: string | null;
+  is_verified?: boolean;
   category?: string;
   is_urgent?: boolean;
   published_at?: string | null;
@@ -128,6 +135,11 @@ export const dashboardApiService = {
       { query: { page, per_page: 20 } },
     );
     return Array.isArray(res.data) ? res.data : res.data.alerts ?? [];
+  },
+
+  async fetchPscAlertDetail(alertId: string): Promise<PscAlertItem> {
+    const res = await apiRequest<ApiSuccessEnvelope<PscAlertItem>>(`/api/v1/psc-alerts/${alertId}`);
+    return res.data;
   },
 
   async searchGlobal(query: string): Promise<SearchResultItem[]> {

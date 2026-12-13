@@ -13,6 +13,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppBackButton } from '../../../components/navigation/AppBackButton';
 import { LanguageToggle } from '../../../components/ui/AppPrimitives';
 import { useTranslation } from '../../../i18n';
 import { useAppTheme } from '../../../theme';
@@ -74,10 +75,14 @@ function EducationalIllustrations() {
 export function AuthLayout({
   title,
   subtitle,
+  showBack = false,
+  onBack,
   children,
 }: {
   title: string;
   subtitle: string;
+  showBack?: boolean;
+  onBack?: () => void;
   children: ReactNode;
 }) {
   const { width } = useWindowDimensions();
@@ -120,12 +125,17 @@ export function AuthLayout({
                 {/* Upper logo-derived blue section */}
                 <View style={[styles.upperSection, { paddingHorizontal: spacing.lg }]}>
                   <View style={styles.topBar}>
-                    <View style={styles.identityWrap}>
-                      <View style={styles.identityTitleRow}>
-                        <View style={styles.goldDot} />
-                        <Text style={styles.identityText}>{t('common.brandName')}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      {showBack ? (
+                        <AppBackButton variant="onDark" onPress={onBack} fallbackHref="/login" />
+                      ) : null}
+                      <View style={styles.identityWrap}>
+                        <View style={styles.identityTitleRow}>
+                          <View style={styles.goldDot} />
+                          <Text style={styles.identityText}>{t('common.brandName')}</Text>
+                        </View>
+                        <Text style={styles.identitySub}>{t('common.tagline')}</Text>
                       </View>
-                      <Text style={styles.identitySub}>{t('common.tagline')}</Text>
                     </View>
                     <LanguageToggle />
                   </View>

@@ -76,6 +76,10 @@ export function MockTestHubScreen() {
           <Text style={{ color: colors.secondary, fontSize: 11 }}>
             {dailyQuiz.quiz.question_count} Qs • {Math.round(dailyQuiz.quiz.duration_sec / 60)} Mins
           </Text>
+          <PrimaryButton
+            label={dailyQuiz.quiz.already_attempted ? 'View Daily Quiz Result' : 'Start Daily Quiz'}
+            onPress={() => router.push('/daily-quiz' as Href)}
+          />
         </Card>
       ) : null}
 

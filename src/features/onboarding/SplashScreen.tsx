@@ -3,8 +3,10 @@ import { View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import { AnimatedSplashScreen } from '../../components/AnimatedSplashScreen';
 import { ErrorState } from '../../components/feedback/StateViews';
+import { useAuthStore } from '../../stores/authStore';
 import { useBootstrapStore } from '../../stores/bootstrapStore';
 import { useAppTheme } from '../../theme';
+import { resolvePostAuthRoute } from './services/onboardingRouter';
 
 export function SplashScreen() {
   const router = useRouter();
@@ -16,6 +18,18 @@ export function SplashScreen() {
 
   const [animationFinished, setAnimationFinished] = useState(false);
   const navigatedRef = useRef(false);
+
+  const navigateAfterInit = useCallback(async () => {
+    if (navigatedRef.current) return;
+    navigatedRef.current = true;
+    await useAuthStore.getState().hydrateSession().catch(() => undefined);
+    if (useAuthStore.getState().isAuthenticated) {
+      const target = await resolvePostAuthRoute();
+      router.replace(target);
+      return;
+    }
+    router.replace('/login' as Href);
+  }, [router]);
 
   const handleFinish = useCallback(() => {
     setAnimationFinished(true);
@@ -33,10 +47,8 @@ export function SplashScreen() {
       return;
     }
 
-    if (navigatedRef.current) return;
-    navigatedRef.current = true;
-    router.replace('/login' as Href);
-  }, [router]);
+    navigateAfterInit().catch(() => undefined);
+  }, [navigateAfterInit]);
 
   if (animationFinished && status === 'error' && !data) {
     return (
@@ -55,9 +67,8 @@ export function SplashScreen() {
             refreshBootstrap()
               .then(() => {
                 const nextData = useBootstrapStore.getState().data;
-                if (nextData && !navigatedRef.current) {
-                  navigatedRef.current = true;
-                  router.replace('/login' as Href);
+                if (nextData) {
+                  navigateAfterInit().catch(() => undefined);
                 }
               })
               .catch(() => undefined);

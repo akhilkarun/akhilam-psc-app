@@ -49,6 +49,14 @@ export type MockAttemptResult = {
   section_breakdown: Array<{ section?: string; name?: string; accuracy_pct?: number; score?: number }>;
 };
 
+export type MockAttemptSolutionItem = MockAttemptQuestion & {
+  correct_key: string | null;
+  selected_key: string | null;
+  is_correct: boolean | null;
+  marks_awarded: number;
+  explanations: Array<{ lang: string; kind: string; body: string }>;
+};
+
 export type MockAttemptHistoryItem = {
   id: string;
   status: string;
@@ -111,6 +119,13 @@ export const mockExamApiService = {
       `/api/v1/mock-exam-attempts/${attemptId}/result`,
     );
     return res.data;
+  },
+
+  async fetchSolutions(attemptId: string): Promise<MockAttemptSolutionItem[]> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ solutions: MockAttemptSolutionItem[] }>>(
+      `/api/v1/mock-exam-attempts/${attemptId}/solutions`,
+    );
+    return res.data.solutions ?? [];
   },
 
   async fetchHistory(page = 1): Promise<MockAttemptHistoryItem[]> {
