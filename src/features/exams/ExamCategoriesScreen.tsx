@@ -160,7 +160,14 @@ export function ExamCategoriesScreen() {
         </Card>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+      <Pressable
+        onPress={() => router.push('/exams/compare' as Href)}
+        style={[styles.linkBtn, { borderColor: colors.primary, backgroundColor: colors.infoBg, alignItems: 'center', paddingVertical: 10 }]}
+      >
+        <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Compare Competitive Exams →</Text>
+      </Pressable>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.chipRow}>
         <Pressable
           onPress={() => setSelectedCategoryId('ALL')}
           style={[

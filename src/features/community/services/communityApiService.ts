@@ -11,11 +11,25 @@ export type CommunityThreadItem = {
   created_at: string;
 };
 
+export type CommunityGroupItem = {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_ml?: string | null;
+  thread_count: number;
+  is_moderated: boolean;
+};
+
 export const communityApiService = {
-  async fetchThreads(page = 1): Promise<CommunityThreadItem[]> {
+  async fetchGroups(): Promise<CommunityGroupItem[]> {
+    const res = await apiRequest<ApiSuccessEnvelope<CommunityGroupItem[]>>('/api/v1/community/groups');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async fetchThreads(page = 1, categoryId?: string): Promise<CommunityThreadItem[]> {
     const res = await apiRequest<ApiSuccessEnvelope<{ threads: CommunityThreadItem[] }>>(
       '/api/v1/community/threads',
-      { query: { page, per_page: 20 } },
+      { query: { page, per_page: 20, ...(categoryId ? { category_id: categoryId } : {}) } },
     );
     return res.data.threads ?? [];
   },

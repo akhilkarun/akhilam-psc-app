@@ -237,7 +237,7 @@ export function TopicQuizScreen() {
 
         <Card style={{ gap: 8 }}>
           <SectionTitle>Target Examination (Optional)</SectionTitle>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
             <Pressable
               onPress={() => setSelectedExamId('')}
               style={{

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Award, CheckCircle2, MinusCircle, XCircle } from 'lucide-react-native';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card, PrimaryButton, SectionTitle } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
@@ -97,26 +99,53 @@ export function MockTestResultsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 10 }}>
-      <Card style={{ backgroundColor: colors.primary, borderWidth: 0, alignItems: 'center' }}>
-        <Text style={{ color: colors.onPrimaryMuted, fontSize: 9, fontWeight: '900' }}>NET SCORE</Text>
-        <Text style={{ color: colors.onPrimary, fontSize: 28, fontWeight: '900', marginTop: 4 }}>
+    <ScrollView contentContainerStyle={{ padding: spacing.md, gap: 12 }}>
+      <LinearGradient
+        colors={['#17105F', '#231987']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ borderRadius: 20, padding: 20, alignItems: 'center', gap: 6 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Award size={15} color="#FCD34D" />
+          <Text style={{ color: '#BFDBFE', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 }}>NET SCORE</Text>
+        </View>
+        <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '900' }}>
           {result.net_score.toFixed(2)}
         </Text>
-        <Text style={{ color: '#FCD34D', fontSize: 11, fontWeight: '800', marginTop: 6 }}>
-          {result.rank_position ? `Rank #${result.rank_position}` : 'Evaluated'}
-          {result.percentile !== null ? ` • ${result.percentile.toFixed(1)} percentile` : ''}
-          {` • ${result.accuracy_pct.toFixed(1)}% accuracy`}
-        </Text>
-      </Card>
+        <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+          <Text style={{ color: '#FCD34D', fontSize: 11, fontWeight: '800' }}>
+            {result.rank_position ? `Rank #${result.rank_position}` : 'Evaluated'}
+            {result.percentile !== null ? ` • ${result.percentile.toFixed(1)} percentile` : ''}
+            {` • ${result.accuracy_pct.toFixed(1)}% accuracy`}
+          </Text>
+        </View>
+      </LinearGradient>
 
-      <Card style={{ gap: 6 }}>
-        <SectionTitle>Attempt Breakdown</SectionTitle>
-        <Text style={{ color: colors.text, fontSize: 12 }}>
-          Correct: {result.correct_count} • Wrong: {result.wrong_count} • Skipped: {result.skipped_count}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 12, gap: 4, backgroundColor: colors.successBg, borderColor: colors.successBorder }}>
+          <CheckCircle2 size={18} color={colors.emerald} />
+          <Text style={{ color: colors.emerald, fontSize: 18, fontWeight: '900' }}>{result.correct_count}</Text>
+          <Text style={{ color: colors.secondary, fontSize: 10, fontWeight: '700' }}>Correct</Text>
+        </Card>
+        <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 12, gap: 4, backgroundColor: colors.dangerBg, borderColor: colors.crimson }}>
+          <XCircle size={18} color={colors.crimson} />
+          <Text style={{ color: colors.crimson, fontSize: 18, fontWeight: '900' }}>{result.wrong_count}</Text>
+          <Text style={{ color: colors.secondary, fontSize: 10, fontWeight: '700' }}>Wrong</Text>
+        </Card>
+        <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 12, gap: 4, backgroundColor: colors.slate100, borderColor: colors.border }}>
+          <MinusCircle size={18} color={colors.secondary} />
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '900' }}>{result.skipped_count}</Text>
+          <Text style={{ color: colors.secondary, fontSize: 10, fontWeight: '700' }}>Skipped</Text>
+        </Card>
+      </View>
+
+      <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ color: colors.secondary, fontSize: 12, fontWeight: '700' }}>
+          Raw Score: {result.raw_score.toFixed(2)}
         </Text>
-        <Text style={{ color: colors.secondary, fontSize: 11 }}>
-          Raw Score: {result.raw_score.toFixed(2)} • Negative Deducted: {result.negative_deducted.toFixed(2)}
+        <Text style={{ color: colors.crimson, fontSize: 12, fontWeight: '700' }}>
+          Negative Deducted: -{result.negative_deducted.toFixed(2)}
         </Text>
       </Card>
 

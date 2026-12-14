@@ -1,22 +1,44 @@
-import { usePathname, useRouter, useSegments } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BOTTOM_NAV_TABS } from '../../config/navigation';
+import { BOTTOM_NAV_TABS, type BottomTabConfig } from '../../config/navigation';
 import { isValidScreenId } from '../../config/routes';
 import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
 import { DashboardIcon } from '../dashboard/DashboardIcons';
 
+const TAB_PATH_PREFIXES: Record<BottomTabConfig['id'], readonly string[]> = {
+  home: ['/psc-alerts'],
+  learn: ['/exams', '/topics'],
+  practice: ['/pyq', '/daily-quiz', '/topic-quiz', '/bookmarks'],
+  community: ['/community'],
+  profile: ['/profile', '/subscription'],
+};
+
+function isTabActive(tab: BottomTabConfig, pathname: string): boolean {
+  const cleanPath = pathname.split('?')[0] || '/';
+  const headSegment = cleanPath.replace(/^\//, '').split('/')[0] ?? '';
+  const currentScreen = isValidScreenId(headSegment) ? headSegment : undefined;
+
+  if (currentScreen && tab.activeScreens.includes(currentScreen)) {
+    return true;
+  }
+
+  if (tab.matchPath && cleanPath === tab.matchPath) {
+    return true;
+  }
+
+  return TAB_PATH_PREFIXES[tab.id].some(
+    (prefix) => cleanPath === prefix || cleanPath.startsWith(`${prefix}/`),
+  );
+}
+
 export function BottomNavigation() {
   const router = useRouter();
   const pathname = usePathname();
-  const segments = useSegments();
   const insets = useSafeAreaInsets();
   const { dark, colors } = useAppTheme();
   const { t } = useTranslation();
-
-  const rawCurrent = segments.at(-1);
-  const currentScreen = isValidScreenId(rawCurrent) ? rawCurrent : undefined;
 
   return (
     <View
@@ -27,16 +49,12 @@ export function BottomNavigation() {
           borderTopColor: colors.border,
           backgroundColor: colors.surface,
           paddingBottom: Math.max(insets.bottom, 6),
-          minHeight: 62 + Math.max(insets.bottom, 6),
+          minHeight: 64 + Math.max(insets.bottom, 6),
         },
       ]}
     >
       {BOTTOM_NAV_TABS.map((tab) => {
-        const active = tab.matchPath
-          ? pathname === tab.matchPath
-          : currentScreen
-            ? tab.activeScreens.includes(currentScreen)
-            : false;
+        const active = isTabActive(tab, pathname);
         const activeColor = dark ? colors.cobalt : '#1B439B';
         const inactiveColor = dark ? colors.secondary : '#64748B';
         const label = t(tab.labelKey);
@@ -47,13 +65,29 @@ export function BottomNavigation() {
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={label}
-            onPress={() => router.push(tab.route)}
-            style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.75 : 1 }]}
+            onPress={() => {
+              if (pathname !== tab.route) {
+                router.push(tab.route);
+              }
+            }}
+            style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.78 : 1 }]}
           >
             <View
               style={[
+                styles.topIndicator,
+                { backgroundColor: active ? activeColor : 'transparent' },
+              ]}
+            />
+            <View
+              style={[
                 styles.iconPill,
-                active ? { backgroundColor: dark ? colors.slate100 : '#EEF4FF' } : null,
+                {
+                  backgroundColor: active
+                    ? dark
+                      ? '#1E3A8A'
+                      : '#DBEAFE'
+                    : 'transparent',
+                },
               ]}
             >
               <DashboardIcon name={tab.icon} color={active ? activeColor : inactiveColor} size={19} />
@@ -83,18 +117,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingTop: 6,
+    paddingTop: 4,
     paddingHorizontal: 4,
   },
   tab: {
     flex: 1,
-    minHeight: 50,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
+  topIndicator: {
+    width: 22,
+    height: 3,
+    borderRadius: 999,
+    marginBottom: 2,
+  },
   iconPill: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 4,
     borderRadius: 999,
   },

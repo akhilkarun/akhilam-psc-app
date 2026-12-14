@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { type Href, useRouter } from 'expo-router';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { useTranslation } from '../../i18n';
@@ -8,6 +9,7 @@ import type { ApiError } from '../../types';
 import { dashboardApiService, type PscAlertItem } from './services/dashboardApiService';
 
 export function AlertsScreen() {
+  const router = useRouter();
   const { colors, radius, spacing } = useAppTheme();
   const { language } = useTranslation();
   const [alerts, setAlerts] = useState<PscAlertItem[]>([]);
@@ -171,6 +173,14 @@ export function AlertsScreen() {
                     Exam Date: {selectedAlert.exam_date}
                   </Text>
                 ) : null}
+                <PrimaryButton
+                  label="Ask AI Notification Assistant →"
+                  onPress={() => {
+                    const id = selectedAlert.id;
+                    setSelectedAlert(null);
+                    router.push(`/psc-alerts/${id}/ai-assistant` as Href);
+                  }}
+                />
                 {selectedAlert.official_source_url ? (
                   <PrimaryButton
                     label="Open Official Source"

@@ -142,6 +142,39 @@ export const dashboardApiService = {
     return res.data;
   },
 
+  async explainPscAlert(
+    alertId: string,
+    question: string,
+  ): Promise<{
+    alert_id: string;
+    notification_no?: string | null;
+    title: string;
+    unannounced_date: boolean;
+    answer: string;
+    answer_en: string;
+    answer_ml: string;
+    citation: string;
+    official_source_url?: string | null;
+  }> {
+    const res = await apiRequest<
+      ApiSuccessEnvelope<{
+        alert_id: string;
+        notification_no?: string | null;
+        title: string;
+        unannounced_date: boolean;
+        answer: string;
+        answer_en: string;
+        answer_ml: string;
+        citation: string;
+        official_source_url?: string | null;
+      }>
+    >('/api/v1/ai/explain-notification', {
+      method: 'POST',
+      body: { alert_id: alertId, question: question.trim() },
+    });
+    return res.data;
+  },
+
   async searchGlobal(query: string): Promise<SearchResultItem[]> {
     const trimmed = query.trim();
     if (!trimmed) return [];

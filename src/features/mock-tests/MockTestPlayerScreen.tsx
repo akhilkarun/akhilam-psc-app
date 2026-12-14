@@ -168,6 +168,32 @@ export function MockTestPlayerScreen() {
     };
   }, [attempt, handleSubmit]);
 
+  const confirmLeaveExam = useCallback(() => {
+    Alert.alert(
+      'Leave Mock Exam?',
+      'Your answers are saved locally, but the exam timer continues running.',
+      [
+        { text: 'Stay', style: 'cancel' },
+        {
+          text: 'Leave',
+          style: 'destructive',
+          onPress: () => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/G1' as Href);
+            }
+          },
+        },
+      ],
+    );
+  }, [router]);
+
+  useHardwareBack(() => {
+    confirmLeaveExam();
+    return true;
+  }, Boolean(attempt && !submitting));
+
   if (loading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
@@ -210,32 +236,6 @@ export function MockTestPlayerScreen() {
   const answeredCount = attempt.questions.filter((q) => Boolean(answers[q.question_id])).length;
   const markedCount = attempt.questions.filter((q) => Boolean(reviewMarks[q.question_id])).length;
   const unansweredCount = attempt.questions.length - answeredCount;
-
-  const confirmLeaveExam = useCallback(() => {
-    Alert.alert(
-      'Leave Mock Exam?',
-      'Your answers are saved locally, but the exam timer continues running.',
-      [
-        { text: 'Stay', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: () => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace('/G1' as Href);
-            }
-          },
-        },
-      ],
-    );
-  }, [router]);
-
-  useHardwareBack(() => {
-    confirmLeaveExam();
-    return true;
-  }, Boolean(attempt && !submitting));
 
   return (
     <View style={{ flex: 1 }}>
@@ -362,15 +362,31 @@ export function MockTestPlayerScreen() {
             style={{ backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, gap: 12 }}
           >
             <Text style={{ color: colors.text, fontSize: 15, fontWeight: '900' }}>Question Palette</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {[
+                { label: 'Answered', color: colors.emerald },
+                { label: 'Marked', color: colors.saffron },
+                { label: 'Ans + Marked', color: '#7C3AED' },
+                { label: 'Unanswered', color: colors.slate100 },
+              ].map((leg) => (
+                <View key={leg.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: leg.color, borderWidth: 1, borderColor: colors.border }} />
+                  <Text style={{ color: colors.secondary, fontSize: 10, fontWeight: '600' }}>{leg.label}</Text>
+                </View>
+              ))}
+            </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {attempt.questions.map((q, idx) => {
                 const isAnswered = Boolean(answers[q.question_id]);
                 const isMarked = Boolean(reviewMarks[q.question_id]);
-                const bg = isMarked
-                  ? colors.saffron
-                  : isAnswered
-                    ? colors.emerald
-                    : colors.slate100;
+                const bg =
+                  isAnswered && isMarked
+                    ? '#7C3AED'
+                    : isMarked
+                      ? colors.saffron
+                      : isAnswered
+                        ? colors.emerald
+                        : colors.slate100;
                 const txt = isMarked || isAnswered ? '#FFFFFF' : colors.text;
                 return (
                   <Pressable

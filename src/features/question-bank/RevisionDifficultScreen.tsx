@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { EmptyState, LoadingState } from '../../components/feedback/StateViews';
 import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
@@ -67,6 +67,7 @@ export function RevisionDifficultScreen() {
           Synced with your account bookmarks. Tap below to practice.
         </Text>
       </Card>
+      <PrimaryButton label="Mistake & Difficult Pool →" variant="secondary" onPress={() => router.push('/bookmarks/mistakes' as Href)} />
       <PrimaryButton label="Practice Question Bank" onPress={() => router.push(screenHref('F1'))} />
     </ScrollView>
   );

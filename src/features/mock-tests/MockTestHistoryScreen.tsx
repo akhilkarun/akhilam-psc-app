@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
+import { ChevronRight, Trophy } from 'lucide-react-native';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { Card } from '../../components/ui/AppPrimitives';
 import { screenHref } from '../../config/routes';
@@ -74,16 +75,23 @@ export function MockTestHistoryScreen() {
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/G14', params: { attemptId: attempt.id } } as Href)}
             >
-              <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '800' }}>{title}</Text>
-                  <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 3 }}>
+              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+                <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: colors.infoBg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Trophy size={18} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
+                  <Text style={{ color: colors.secondary, fontSize: 11 }}>
                     {attempt.status.toUpperCase()} • {attempt.started_at.slice(0, 10)}
                   </Text>
                 </View>
-                <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '900' }}>
-                  {attempt.result ? attempt.result.net_score.toFixed(2) : '—'}
-                </Text>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '900' }}>
+                    {attempt.result ? attempt.result.net_score.toFixed(2) : '—'}
+                  </Text>
+                  <Text style={{ color: colors.secondary, fontSize: 9, fontWeight: '700' }}>SCORE</Text>
+                </View>
+                <ChevronRight size={16} color={colors.secondary} />
               </Card>
             </Pressable>
           );

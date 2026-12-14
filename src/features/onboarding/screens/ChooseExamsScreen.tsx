@@ -141,7 +141,7 @@ export function ChooseExamsScreen() {
         {errorMsg ? <FormErrorMessage message={errorMsg} /> : null}
 
         {availableLevels.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.filterRow}>
             {['ALL', ...availableLevels].map((lvl) => {
               const active = levelFilter === lvl;
               return (
@@ -188,6 +188,9 @@ export function ChooseExamsScreen() {
             const isSelected = selectedExamIds.includes(exam.id);
             const isPrimary = primaryExamId === exam.id;
             const title = language === 'ml' ? (exam.name_ml || exam.name_en) : exam.name_en;
+            const secondaryTitle = language === 'ml' ? exam.name_en : exam.name_ml;
+            const levelText = exam.level ? `${exam.level.toUpperCase()} LEVEL` : 'KERALA PSC';
+            const isDegree = exam.level?.toLowerCase().includes('degree');
 
             return (
               <Pressable
@@ -200,36 +203,93 @@ export function ChooseExamsScreen() {
                   {
                     backgroundColor: colors.surface,
                     borderWidth: isSelected ? 2 : 1,
-                    borderColor: isSelected ? colors.primary : colors.border,
+                    borderColor: isSelected ? '#17105F' : colors.border,
+                    flexDirection: 'column',
+                    alignItems: 'stretch',
+                    gap: 8,
                   },
                 ]}
               >
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={{ color: colors.text, fontSize: 14, fontWeight: '800' }}>{title}</Text>
-                  <Text style={{ color: colors.secondary, fontSize: 11 }}>
-                    {exam.short_name ? `${exam.short_name} • ` : ''}
-                    {exam.questions_count ? `${exam.questions_count} Qs` : ''}
-                    {exam.duration_minutes ? ` • ${exam.duration_minutes} mins` : ''}
-                  </Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: 6,
+                        backgroundColor: isDegree ? '#17105F' : '#0D9488',
+                      }}
+                    >
+                      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{levelText}</Text>
+                    </View>
+                    {exam.short_name ? (
+                      <Text style={{ color: colors.secondary, fontSize: 11, fontWeight: '600' }}>
+                        {exam.short_name}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {isSelected ? (
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: 999,
+                        backgroundColor: colors.successBg,
+                        borderWidth: 1,
+                        borderColor: colors.successBorder,
+                      }}
+                    >
+                      <Text style={{ color: colors.emerald, fontSize: 10, fontWeight: '800' }}>✓ Target Added</Text>
+                    </View>
+                  ) : null}
                 </View>
-                <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                  <Text style={{ color: isSelected ? colors.primary : colors.secondary, fontSize: 12, fontWeight: '800' }}>
-                    {isSelected ? '✓ Selected' : '+ Select'}
-                  </Text>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ color: colors.text, fontSize: 15, fontWeight: '800' }}>{title}</Text>
+                    {secondaryTitle ? (
+                      <Text style={{ color: colors.secondary, fontSize: 11 }}>{secondaryTitle}</Text>
+                    ) : null}
+                    <Text style={{ color: '#0D9488', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
+                      {exam.questions_count ? `${exam.questions_count} Qs` : '100 Qs'}
+                      {exam.duration_minutes ? ` • ${exam.duration_minutes} min` : ' • 75 min'}
+                    </Text>
+                  </View>
+
                   {isSelected ? (
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => setPrimaryExamId(exam.id)}
                       style={[
                         styles.primaryBadge,
-                        { backgroundColor: isPrimary ? colors.saffron : colors.border },
+                        {
+                          backgroundColor: isPrimary ? '#FFF7ED' : dark ? colors.slate100 : '#F1F5F9',
+                          borderWidth: 1,
+                          borderColor: isPrimary ? '#F97316' : colors.border,
+                          paddingVertical: 8,
+                          paddingHorizontal: 12,
+                          borderRadius: 10,
+                        },
                       ]}
                     >
-                      <Text style={{ color: isPrimary ? '#FFFFFF' : colors.text, fontSize: 10, fontWeight: '800' }}>
-                        {isPrimary ? 'Primary' : 'Set Primary'}
+                      <Text style={{ color: isPrimary ? '#EA580C' : colors.text, fontSize: 11, fontWeight: '800' }}>
+                        {isPrimary ? '★ Primary' : 'Set Primary'}
                       </Text>
                     </Pressable>
-                  ) : null}
+                  ) : (
+                    <View
+                      style={{
+                        borderWidth: 1.5,
+                        borderColor: '#0D9488',
+                        borderRadius: 10,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                      }}
+                    >
+                      <Text style={{ color: '#0D9488', fontSize: 11, fontWeight: '800' }}>+ Add Target</Text>
+                    </View>
+                  )}
                 </View>
               </Pressable>
             );

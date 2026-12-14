@@ -64,7 +64,12 @@ export function PyqLibraryScreen() {
         }}
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ gap: 8, alignItems: 'center' }}
+      >
         {[undefined, 2026, 2025, 2024, 2023].map((yr) => {
           const active = selectedYear === yr;
           return (
@@ -90,7 +95,9 @@ export function PyqLibraryScreen() {
       </ScrollView>
 
       {loading && papers.length === 0 ? (
-        <LoadingState message="Loading PYQ library..." />
+        <View style={{ flex: 1, justifyContent: 'center', paddingVertical: spacing.xl }}>
+          <LoadingState message="Loading PYQ library..." />
+        </View>
       ) : error && papers.length === 0 ? (
         <ErrorState title="PYQ Library Unavailable" message={error} onRetry={() => loadPapers(filter)} />
       ) : papers.length === 0 ? (

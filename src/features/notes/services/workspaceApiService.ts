@@ -17,7 +17,27 @@ export type ServerNote = {
   updated_at?: string;
 };
 
+export type MistakePoolItem = {
+  id: string;
+  source: 'incorrect' | 'difficult';
+  missed_count: number;
+  subject?: { id: string; name_en: string; name_ml?: string | null } | null;
+  topic?: { id: string; name_en: string; name_ml?: string | null } | null;
+  translations: Record<string, { body?: string }>;
+};
+
+export type MistakePoolResponse = {
+  counts: { incorrect: number; difficult: number; total: number };
+  items: MistakePoolItem[];
+};
+
 export const workspaceApiService = {
+  async fetchMistakePool(type: 'all' | 'incorrect' | 'difficult' = 'all'): Promise<MistakePoolResponse> {
+    const res = await apiRequest<ApiSuccessEnvelope<MistakePoolResponse>>('/api/v1/user/mistake-pool', {
+      query: { type },
+    });
+    return res.data;
+  },
   async fetchBookmarks(type?: ServerBookmark['type']): Promise<ServerBookmark[]> {
     const res = await apiRequest<ApiSuccessEnvelope<ServerBookmark[]>>('/api/v1/user/bookmarks', {
       query: type ? { type, per_page: 50 } : { per_page: 50 },

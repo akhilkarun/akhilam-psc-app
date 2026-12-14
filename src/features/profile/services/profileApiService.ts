@@ -20,6 +20,14 @@ export type UserProfileData = {
   };
 };
 
+export type SubscriptionHistoryData = {
+  plan_tier: string;
+  is_pro: boolean;
+  expires_at: string | null;
+  management_guide: string;
+  receipts: Array<{ id: string; title: string; amount: string; date: string; reference: string }>;
+};
+
 export const profileApiService = {
   async fetchProfile(): Promise<UserProfileData> {
     const res = await apiRequest<ApiSuccessEnvelope<UserProfileData>>('/api/v1/user/profile', {
@@ -28,14 +36,24 @@ export const profileApiService = {
     return res.data;
   },
 
-  async updatePreferences(prefs: { language?: 'ml' | 'en'; theme?: 'light' | 'dark' | 'system' }): Promise<void> {
+  async updatePreferences(prefs: {
+    language?: 'ml' | 'en';
+    theme?: 'light' | 'dark' | 'system';
+    content_language?: 'ml' | 'en' | 'both';
+    show_on_leaderboard?: boolean;
+  }): Promise<void> {
     await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/user/profile', {
       method: 'PATCH',
       body: { preferences: prefs },
     });
   },
 
-  async updateProfileInfo(patch: { name?: string; district?: string }): Promise<UserProfileData> {
+  async updateProfileInfo(patch: {
+    name?: string;
+    district?: string;
+    qualification?: '10th' | 'plus2' | 'degree' | 'pg' | 'other';
+    eligibility?: { date_of_birth?: string | null };
+  }): Promise<UserProfileData> {
     const res = await apiRequest<ApiSuccessEnvelope<UserProfileData>>('/api/v1/user/profile', {
       method: 'PATCH',
       body: patch,
@@ -43,6 +61,18 @@ export const profileApiService = {
     if (res.data?.name) {
       useAuthStore.getState().updateUser({ name: res.data.name });
     }
+    return res.data;
+  },
+
+  async updateLearningGoals(params: { daily_minutes: number; weekly_mock_target?: number }): Promise<void> {
+    await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/me/learning-goals', {
+      method: 'PUT',
+      body: params,
+    });
+  },
+
+  async fetchSubscriptionHistory(): Promise<SubscriptionHistoryData> {
+    const res = await apiRequest<ApiSuccessEnvelope<SubscriptionHistoryData>>('/api/v1/user/subscriptions/history');
     return res.data;
   },
 
