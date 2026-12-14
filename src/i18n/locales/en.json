@@ -316,5 +316,25 @@
     "langModeEn": "English",
     "goToDashboard": "Go to Home Dashboard",
     "editSetup": "← Edit setup"
+  },
+  "community": {
+    "homeTitle": "Study Together",
+    "homeSubtitle": "Group chats only · join unlimited communities",
+    "discover": "Discover",
+    "myCommunities": "My Communities",
+    "chats": "Group Chats",
+    "discussions": "Discussions",
+    "pollsBattles": "Polls & Battles",
+    "moderation": "Moderation & Reports",
+    "guidelines": "Community Guidelines",
+    "notifSettings": "Notification Settings",
+    "join": "Join Community",
+    "requestJoin": "Request to Join",
+    "leave": "Leave Community",
+    "joinByInvite": "Join via Invite Code",
+    "members": "Members",
+    "searchMessages": "Search Messages",
+    "media": "Media & Attachments",
+    "noDmNotice": "Group study only — direct messaging is disabled for safety."
   }
 }
