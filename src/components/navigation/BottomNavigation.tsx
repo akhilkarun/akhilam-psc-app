@@ -9,7 +9,7 @@ import { DashboardIcon } from '../dashboard/DashboardIcons';
 
 const TAB_PATH_PREFIXES: Record<BottomTabConfig['id'], readonly string[]> = {
   home: ['/psc-alerts'],
-  learn: ['/exams', '/topics'],
+  learn: ['/exams', '/topics', '/classes'],
   practice: ['/pyq', '/daily-quiz', '/topic-quiz', '/bookmarks'],
   community: ['/community'],
   profile: ['/profile', '/subscription'],

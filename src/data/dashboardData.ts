@@ -69,7 +69,7 @@ export const QUICK_ACCESS_ITEMS: readonly QuickAccessItem[] = [
     icon: 'cap',
     tint: '#102A6B',
     bgTint: '#E0E7FF',
-    route: '/D1' as Href,
+    route: '/classes' as Href,
   },
   {
     id: 'bookmarks',

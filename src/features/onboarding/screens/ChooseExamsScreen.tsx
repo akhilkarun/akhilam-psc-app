@@ -1,43 +1,62 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Check, Search, Star } from 'lucide-react-native';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/StateViews';
-import { AppHeader, LanguageToggle } from '../../../components/ui/AppPrimitives';
 import { useReferenceData } from '../../../hooks/useReferenceData';
 import { useTranslation } from '../../../i18n';
 import { useOnboardingStore } from '../../../store/onboardingStore';
 import { useAppTheme } from '../../../theme';
 import type { ApiError } from '../../../types';
 import { FormErrorMessage } from '../../auth/components/FormErrorMessage';
-import { OnboardingFooter } from '../components/OnboardingFooter';
-import { OnboardingStepBar } from '../components/OnboardingStepBar';
+import { OnboardingShell } from '../components/OnboardingShell';
 import { onboardingApiService } from '../services/onboardingApiService';
 
 export function ChooseExamsScreen() {
   const router = useRouter();
-  const { dark, colors, spacing } = useAppTheme();
+  const { dark, colors } = useAppTheme();
   const { language, t } = useTranslation();
   const { examCategories, examinations, loading, error, reload } = useReferenceData();
 
+  const selectedDomainSlugs = useOnboardingStore((state) => state.selectedDomainSlugs);
   const selectedCategoryId = useOnboardingStore((state) => state.selectedCategoryId);
   const selectedExamIds = useOnboardingStore((state) => state.selectedExamIds);
   const primaryExamId = useOnboardingStore((state) => state.primaryExamId);
   const setExamSelection = useOnboardingStore((state) => state.setExamSelection);
   const toggleExamId = useOnboardingStore((state) => state.toggleExamId);
   const setPrimaryExamId = useOnboardingStore((state) => state.setPrimaryExamId);
+  const markStepCompleted = useOnboardingStore((state) => state.markStepCompleted);
 
+  const [searchQuery, setSearchQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<string>('ALL');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | undefined>(undefined);
   const submittingRef = useRef(false);
 
+  const domainCategoryIds = useMemo(() => {
+    if (selectedDomainSlugs.length === 0) return null;
+    const matchedIds = examCategories
+      .filter((c) => !c.domain_slug || selectedDomainSlugs.includes(c.domain_slug))
+      .map((c) => c.id);
+    return matchedIds.length > 0 ? new Set(matchedIds) : null;
+  }, [examCategories, selectedDomainSlugs]);
+
   const categoryExams = useMemo(() => {
-    if (!selectedCategoryId) return examinations;
-    const matched = examinations.filter((exam) => exam.category_id === selectedCategoryId);
-    return matched.length > 0 ? matched : examinations;
-  }, [examinations, selectedCategoryId]);
+    let scoped = examinations;
+    if (domainCategoryIds) {
+      const domainMatched = scoped.filter((exam) => exam.category_id && domainCategoryIds.has(exam.category_id));
+      if (domainMatched.length > 0) {
+        scoped = domainMatched;
+      }
+    }
+    if (selectedCategoryId && (!domainCategoryIds || domainCategoryIds.has(selectedCategoryId))) {
+      const matched = scoped.filter((exam) => exam.category_id === selectedCategoryId);
+      if (matched.length > 0) {
+        return matched;
+      }
+    }
+    return scoped;
+  }, [domainCategoryIds, examinations, selectedCategoryId]);
 
   useEffect(() => {
     if (categoryExams.length === 0) return;
@@ -60,12 +79,18 @@ export function ChooseExamsScreen() {
     return Array.from(set);
   }, [categoryExams]);
 
-  const filteredExams = useMemo(
-    () => categoryExams.filter((exam) => levelFilter === 'ALL' || exam.level === levelFilter),
-    [categoryExams, levelFilter],
-  );
-
-  const selectedCategory = examCategories.find((c) => c.id === selectedCategoryId);
+  const filteredExams = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return categoryExams.filter((exam) => {
+      if (levelFilter !== 'ALL' && exam.level !== levelFilter) return false;
+      if (!q) return true;
+      return (
+        exam.name_en.toLowerCase().includes(q) ||
+        (exam.name_ml ?? '').toLowerCase().includes(q) ||
+        (exam.short_code ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [categoryExams, levelFilter, searchQuery]);
 
   const handleToggle = (examId: string) => {
     setErrorMsg(undefined);
@@ -92,10 +117,14 @@ export function ChooseExamsScreen() {
     setErrorMsg(undefined);
     try {
       await onboardingApiService.syncExamTargets({
-        categoryId: selectedCategoryId || undefined,
+        categoryId:
+          selectedCategoryId && (!domainCategoryIds || domainCategoryIds.has(selectedCategoryId))
+            ? selectedCategoryId
+            : undefined,
         examIds: selectedExamIds,
         primaryExamId: primaryExamId || selectedExamIds[0],
       });
+      markStepCompleted('target_exams');
       router.push('/onboarding/goals' as Href);
     } catch (err) {
       const apiErr = err as ApiError;
@@ -107,90 +136,124 @@ export function ChooseExamsScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.root, { backgroundColor: dark ? colors.canvas : '#F7F9FC' }]}
-      edges={['top', 'bottom', 'left', 'right']}
+    <OnboardingShell
+      step={2}
+      totalSteps={9}
+      onBack={() => router.back()}
+      kicker={language === 'ml' ? 'ഘട്ടം 2 · ഉപ-പരീക്ഷകൾ' : 'Step 2 · Sub-Exams'}
+      title={language === 'ml' ? 'ഉപ-പരീക്ഷകൾ തിരഞ്ഞെടുക്കുക' : 'Select sub-exams'}
+      subtitle={
+        language === 'ml'
+          ? 'നിങ്ങൾ തയ്യാറെടുക്കുന്ന പരീക്ഷകൾ തിരഞ്ഞെടുക്കൂ.'
+          : 'Choose the specific exams you are preparing for (up to 5).'
+      }
+      ctaLabel={
+        saving
+          ? language === 'ml'
+            ? 'സേവ് ചെയ്യുന്നു...'
+            : 'Saving...'
+          : language === 'ml'
+            ? `തുടരുക (${selectedExamIds.length}) →`
+            : `Continue (${selectedExamIds.length}) →`
+      }
+      ctaDisabled={selectedExamIds.length === 0 || saving}
+      secondaryCtaLabel={language === 'ml' ? 'മുൻപ്' : 'Back'}
+      onSecondaryCtaPress={() => router.back()}
+      onCtaPress={() => {
+        handleSaveAndContinue().catch(() => undefined);
+      }}
     >
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      {errorMsg ? (
+        <View style={{ marginBottom: 12 }}>
+          <FormErrorMessage message={errorMsg} />
+        </View>
+      ) : null}
 
-      <AppHeader
-        title="Choose Target Exams"
-        subtitle={
-          selectedCategory
-            ? language === 'ml'
-              ? selectedCategory.name_ml || selectedCategory.name_en
-              : selectedCategory.name_en
-            : 'Select your target examinations'
-        }
-        onBack={() => router.back()}
-        right={<LanguageToggle />}
-      />
-
-      <OnboardingStepBar step={2} hint={t('onboarding.chooseExamsHint')} />
-
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm,
-          gap: spacing.sm,
-          flexGrow: 1,
-        }}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={[
+          styles.searchWrap,
+          {
+            backgroundColor: dark ? colors.surface : '#FFFFFF',
+            borderColor: dark ? colors.border : '#E2E8F0',
+          },
+        ]}
       >
-        {errorMsg ? <FormErrorMessage message={errorMsg} /> : null}
+        <Search size={18} color={colors.secondary} strokeWidth={2.1} />
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={
+            language === 'ml'
+              ? 'പരീക്ഷ തിരയുക (ഉദാ. LDC, Secretariat)'
+              : 'Search sub-exams (e.g. LDC, Secretariat)'
+          }
+          placeholderTextColor={colors.secondary}
+          style={[styles.searchInput, { color: colors.text }]}
+        />
+      </View>
 
-        {availableLevels.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.filterRow}>
-            {['ALL', ...availableLevels].map((lvl) => {
-              const active = levelFilter === lvl;
-              return (
-                <Pressable
-                  key={lvl}
-                  accessibilityRole="button"
-                  onPress={() => setLevelFilter(lvl)}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: active ? colors.primary : colors.surface,
-                      borderColor: active ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color: active ? colors.onPrimary : colors.text,
-                      fontSize: 12,
-                      fontWeight: '700',
-                    }}
-                  >
-                    {lvl === 'ALL' ? 'All' : lvl.toUpperCase()}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : null}
+      {availableLevels.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, marginBottom: 14 }}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {['ALL', ...availableLevels].map((lvl) => {
+            const active = levelFilter === lvl;
+            return (
+              <Pressable
+                key={lvl}
+                accessibilityRole="button"
+                onPress={() => setLevelFilter(lvl)}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: active
+                      ? '#109CB0'
+                      : dark
+                        ? colors.surface
+                        : '#FFFFFF',
+                    borderColor: active
+                      ? '#109CB0'
+                      : dark
+                        ? colors.border
+                        : '#DCE3EC',
+                  },
+                ]}
+              >
+                <Text style={{ color: active ? '#FFFFFF' : colors.text, fontSize: 12, fontWeight: '700' }}>
+                  {lvl === 'ALL' ? (language === 'ml' ? 'എല്ലാം' : 'All') : lvl.toUpperCase()}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
 
-        {loading && examinations.length === 0 ? (
-          <LoadingState message="Loading examinations..." />
-        ) : error && examinations.length === 0 ? (
-          <ErrorState title="Unable to load examinations" message={error} onRetry={reload} />
-        ) : filteredExams.length === 0 ? (
-          <EmptyState
-            title="No examinations available"
-            description="No examinations matched your current selection."
-            actionLabel="Show All"
-            onAction={() => setLevelFilter('ALL')}
-          />
-        ) : (
-          filteredExams.map((exam) => {
+      {loading && categoryExams.length === 0 ? (
+        <LoadingState message="Loading examinations..." />
+      ) : error && categoryExams.length === 0 ? (
+        <ErrorState title="Unable to load exams" message={error} onRetry={reload} />
+      ) : filteredExams.length === 0 ? (
+        <EmptyState
+          title="No sub-exams match your filter"
+          description="Try clearing the search or selecting another exam domain."
+          actionLabel="Reset Filter"
+          onAction={() => {
+            setSearchQuery('');
+            setLevelFilter('ALL');
+          }}
+        />
+      ) : (
+        <View style={styles.grid}>
+          {filteredExams.map((exam) => {
             const isSelected = selectedExamIds.includes(exam.id);
             const isPrimary = primaryExamId === exam.id;
-            const title = language === 'ml' ? (exam.name_ml || exam.name_en) : exam.name_en;
-            const secondaryTitle = language === 'ml' ? exam.name_en : exam.name_ml;
-            const levelText = exam.level ? `${exam.level.toUpperCase()} LEVEL` : 'KERALA PSC';
-            const isDegree = exam.level?.toLowerCase().includes('degree');
+            const title = language === 'ml' ? exam.name_ml || exam.name_en : exam.name_en;
+            const badge = exam.short_code ?? exam.slug.slice(0, 6).toUpperCase();
+            const qCount = exam.questions_count ?? exam.total_questions ?? 100;
+            const mins = exam.duration_minutes ?? 90;
 
             return (
               <Pressable
@@ -198,136 +261,157 @@ export function ChooseExamsScreen() {
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: isSelected }}
                 onPress={() => handleToggle(exam.id)}
-                style={[
+                style={({ pressed }) => [
                   styles.examCard,
                   {
-                    backgroundColor: colors.surface,
+                    backgroundColor: isSelected
+                      ? dark
+                        ? '#1B254B'
+                        : '#EBF2FF'
+                      : dark
+                        ? colors.surface
+                        : '#FFFFFF',
+                    borderColor: isSelected
+                      ? '#17105F'
+                      : dark
+                        ? colors.border
+                        : '#E2E8F0',
                     borderWidth: isSelected ? 2 : 1,
-                    borderColor: isSelected ? '#17105F' : colors.border,
-                    flexDirection: 'column',
-                    alignItems: 'stretch',
-                    gap: 8,
+                    opacity: pressed ? 0.9 : 1,
                   },
                 ]}
               >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View
-                      style={{
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 6,
-                        backgroundColor: isDegree ? '#17105F' : '#0D9488',
-                      }}
-                    >
-                      <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800' }}>{levelText}</Text>
-                    </View>
-                    {exam.short_name ? (
-                      <Text style={{ color: colors.secondary, fontSize: 11, fontWeight: '600' }}>
-                        {exam.short_name}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  {isSelected ? (
-                    <View
-                      style={{
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 999,
-                        backgroundColor: colors.successBg,
-                        borderWidth: 1,
-                        borderColor: colors.successBorder,
-                      }}
-                    >
-                      <Text style={{ color: colors.emerald, fontSize: 10, fontWeight: '800' }}>✓ Target Added</Text>
-                    </View>
-                  ) : null}
-                </View>
-
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ color: colors.text, fontSize: 15, fontWeight: '800' }}>{title}</Text>
-                    {secondaryTitle ? (
-                      <Text style={{ color: colors.secondary, fontSize: 11 }}>{secondaryTitle}</Text>
-                    ) : null}
-                    <Text style={{ color: '#0D9488', fontSize: 11, fontWeight: '700', marginTop: 2 }}>
-                      {exam.questions_count ? `${exam.questions_count} Qs` : '100 Qs'}
-                      {exam.duration_minutes ? ` • ${exam.duration_minutes} min` : ' • 75 min'}
+                <View style={styles.cardTop}>
+                  <View style={[styles.tagBadge, { backgroundColor: isSelected ? '#17105F' : '#109CB0' }]}>
+                    <Text style={styles.tagText} numberOfLines={1}>
+                      {badge}
                     </Text>
                   </View>
 
-                  {isSelected ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setPrimaryExamId(exam.id)}
-                      style={[
-                        styles.primaryBadge,
-                        {
-                          backgroundColor: isPrimary ? '#FFF7ED' : dark ? colors.slate100 : '#F1F5F9',
-                          borderWidth: 1,
-                          borderColor: isPrimary ? '#F97316' : colors.border,
-                          paddingVertical: 8,
-                          paddingHorizontal: 12,
-                          borderRadius: 10,
-                        },
-                      ]}
-                    >
-                      <Text style={{ color: isPrimary ? '#EA580C' : colors.text, fontSize: 11, fontWeight: '800' }}>
-                        {isPrimary ? '★ Primary' : 'Set Primary'}
-                      </Text>
-                    </Pressable>
-                  ) : (
-                    <View
-                      style={{
-                        borderWidth: 1.5,
-                        borderColor: '#0D9488',
-                        borderRadius: 10,
-                        paddingHorizontal: 12,
-                        paddingVertical: 8,
-                      }}
-                    >
-                      <Text style={{ color: '#0D9488', fontSize: 11, fontWeight: '800' }}>+ Add Target</Text>
-                    </View>
-                  )}
+                  <View style={styles.cardActions}>
+                    {isSelected ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Set as primary exam"
+                        hitSlop={6}
+                        onPress={() => setPrimaryExamId(exam.id)}
+                        style={[
+                          styles.primaryStar,
+                          { backgroundColor: isPrimary ? '#FF8200' : 'rgba(23,16,95,0.12)' },
+                        ]}
+                      >
+                        <Star
+                          size={12}
+                          color={isPrimary ? '#FFFFFF' : '#17105F'}
+                          fill={isPrimary ? '#FFFFFF' : 'none'}
+                        />
+                      </Pressable>
+                    ) : null}
+                    {isSelected ? (
+                      <View style={styles.checkCircle}>
+                        <Check size={12} color="#FFFFFF" strokeWidth={3} />
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
+
+                <Text style={[styles.examTitle, { color: dark ? colors.text : '#17105F' }]} numberOfLines={2}>
+                  {title}
+                </Text>
+
+                <Text style={[styles.examMeta, { color: colors.secondary }]}>
+                  {qCount} Qs · {mins} min{isPrimary ? ' · ★ Primary' : ''}
+                </Text>
               </Pressable>
             );
-          })
-        )}
-      </ScrollView>
-
-      <OnboardingFooter
-        summaryLabel="Selected Exams"
-        summaryValue={`${selectedExamIds.length} selected`}
-        buttonLabel="Save & Continue"
-        loading={saving}
-        disabled={saving || selectedExamIds.length === 0}
-        onPress={handleSaveAndContinue}
-      />
-    </SafeAreaView>
+          })}
+        </View>
+      )}
+    </OnboardingShell>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  filterRow: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
-  filterChip: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-  },
-  examCard: {
-    borderRadius: 14,
-    padding: 14,
+  searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 46,
+    marginBottom: 14,
   },
-  primaryBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  searchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '500',
+  },
+  filterChip: {
+    borderRadius: 99,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  examCard: {
+    width: '48%',
+    flexGrow: 1,
+    minWidth: 148,
+    minHeight: 136,
+    borderRadius: 18,
+    padding: 14,
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  tagBadge: {
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    maxWidth: 92,
+  },
+  tagText: {
+    color: '#FFFFFF',
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  primaryStar: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#17105F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  examTitle: {
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '800',
+  },
+  examMeta: {
+    fontSize: 11.5,
+    fontWeight: '600',
   },
 });

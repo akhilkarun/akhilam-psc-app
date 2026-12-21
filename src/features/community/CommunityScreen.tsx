@@ -2,13 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import {
+  Award,
   Bell,
   Compass,
-  FileText,
+  HelpCircle,
   MessageSquare,
   MessagesSquare,
+  Plus,
   QrCode,
-  Shield,
+  Swords,
+  ThumbsUp,
   Trophy,
   Users,
 } from 'lucide-react-native';
@@ -19,15 +22,14 @@ import { useTranslation } from '../../i18n';
 import { AppShell } from '../../layouts/AppShell';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
-import { type CommunityItem, communityApiService } from './services/communityApiService';
+import { type CommunityHubData, communityApiService } from './services/communityApiService';
 
 export function CommunityScreen() {
   const router = useRouter();
   const { dark, colors, spacing } = useAppTheme();
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
 
-  const [myCommunities, setMyCommunities] = useState<CommunityItem[]>([]);
-  const [suggested, setSuggested] = useState<CommunityItem[]>([]);
+  const [hub, setHub] = useState<CommunityHubData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -39,12 +41,8 @@ export function CommunityScreen() {
     setLoading(true);
     setError(null);
     try {
-      const [mine, disc] = await Promise.all([
-        communityApiService.fetchMine(),
-        communityApiService.discover({ sort: 'popular' }),
-      ]);
-      setMyCommunities(mine);
-      setSuggested(disc.items.slice(0, 4));
+      const data = await communityApiService.fetchHub();
+      setHub(data);
     } catch (err) {
       setError((err as ApiError).message || 'Community is currently unavailable.');
     } finally {
@@ -76,24 +74,24 @@ export function CommunityScreen() {
 
   const header = (
     <AppHeader
-      title="Study Community"
+      title={language === 'ml' ? 'പഠന കമ്മ്യൂണിറ്റി' : 'Study Community'}
       subtitle={t('community.homeSubtitle')}
       showBack
       right={<LanguageToggle />}
     />
   );
 
-  if (loading && myCommunities.length === 0 && suggested.length === 0) {
+  if (loading && !hub) {
     return (
       <AppShell currentScreen="C1" header={header}>
         <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
-          <LoadingState message="Loading study communities..." />
+          <LoadingState message="Loading study community..." />
         </View>
       </AppShell>
     );
   }
 
-  if (error && myCommunities.length === 0 && suggested.length === 0) {
+  if (error && !hub) {
     return (
       <AppShell currentScreen="C1" header={header}>
         <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
@@ -103,74 +101,123 @@ export function CommunityScreen() {
     );
   }
 
-  const quickLinks = [
-    { id: 'mine', label: t('community.myCommunities'), sub: `${myCommunities.length} joined`, icon: Users, color: colors.primary, route: '/community/mine' },
-    { id: 'chats', label: t('community.chats'), sub: 'Unread & active', icon: MessagesSquare, color: '#0284C7', route: '/community/chats' },
-    { id: 'discover', label: t('community.discover'), sub: 'PSC, RRB, SSC, NEET', icon: Compass, color: colors.emerald, route: '/community/discover' },
-    { id: 'notifs', label: t('community.notifSettings'), sub: 'Mute & alerts', icon: Bell, color: colors.saffron, route: '/community/notifications' },
-    { id: 'guidelines', label: t('community.guidelines'), sub: 'Group safety rules', icon: FileText, color: '#7C3AED', route: '/community/guidelines' },
+  const myCommunities = hub?.joined_groups ?? [];
+  const suggested = hub?.suggested_groups ?? [];
+  const trendingDoubts = hub?.trending_doubts ?? [];
+  const topContributors = hub?.top_contributors ?? [];
+
+  const featureTiles = [
+    {
+      id: 'doubts',
+      label: language === 'ml' ? 'സംശയ നിവാരണം' : 'Doubt Forum',
+      sub: `${hub?.stats.unanswered_doubts_count ?? 0} open`,
+      icon: HelpCircle,
+      color: '#109CB0',
+      bg: dark ? '#0F2933' : '#E6F7F9',
+      route: '/community/doubts',
+    },
+    {
+      id: 'battles',
+      label: language === 'ml' ? 'ക്വിസ് ബാറ്റിൽ' : 'Quiz Battles',
+      sub: `${hub?.stats.open_battles_count ?? 0} live/open`,
+      icon: Swords,
+      color: '#FF8200',
+      bg: dark ? '#3B2106' : '#FFF4E5',
+      route: '/community/battles',
+    },
+    {
+      id: 'leaderboard',
+      label: language === 'ml' ? 'ടോപ്പ് റാങ്കുകൾ' : 'Leaderboard',
+      sub: 'Weekly & all-time',
+      icon: Trophy,
+      color: '#7C3AED',
+      bg: dark ? '#2E1065' : '#F5F3FF',
+      route: '/community/leaderboard',
+    },
+    {
+      id: 'chats',
+      label: t('community.chats'),
+      sub: 'Group chats',
+      icon: MessagesSquare,
+      color: '#0284C7',
+      bg: dark ? '#0C2D48' : '#E0F2FE',
+      route: '/community/chats',
+    },
   ] as const;
 
   return (
     <AppShell currentScreen="C1" header={header}>
       <ScrollView
-        contentContainerStyle={{ padding: spacing.md, gap: 14, flexGrow: 1 }}
+        contentContainerStyle={{ padding: spacing.md, gap: 14, flexGrow: 1, paddingBottom: 28 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
       >
-        <LinearGradient colors={['#17105F', '#231987']} style={styles.hero}>
+        <LinearGradient colors={['#17105F', '#251B8C']} style={styles.hero}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>{t('community.homeTitle')}</Text>
-            <Text style={{ color: '#BFDBFE', fontSize: 12 }}>{t('community.noDmNotice')}</Text>
+            <Text style={{ color: '#BFDBFE', fontSize: 12 }}>
+              {myCommunities.length} joined groups · {hub?.stats.open_battles_count ?? 0} active battles
+            </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Pressable onPress={() => router.push('/community/doubts' as Href)} style={[styles.heroBtn, { backgroundColor: '#109CB0' }]}>
+              <Plus size={14} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Ask Doubt</Text>
+            </Pressable>
             <Pressable onPress={() => setInviteOpen(true)} style={styles.heroBtn}>
-              <QrCode size={15} color="#17105F" />
+              <QrCode size={14} color="#17105F" />
               <Text style={{ color: '#17105F', fontSize: 11, fontWeight: '800' }}>Invite Code</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('/community/discover' as Href)} style={[styles.heroBtn, { backgroundColor: colors.saffron }]}>
+            <Pressable onPress={() => router.push('/community/discover' as Href)} style={[styles.heroBtn, { backgroundColor: '#FF8200' }]}>
+              <Compass size={14} color="#FFFFFF" />
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{t('community.discover')}</Text>
             </Pressable>
           </View>
         </LinearGradient>
 
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {quickLinks.map((item, idx) => {
-            const Icon = item.icon;
+        {/* 2x2 Quick Action Grid */}
+        <View style={styles.tileGrid}>
+          {featureTiles.map((tile) => {
+            const Icon = tile.icon;
             return (
               <Pressable
-                key={item.id}
-                onPress={() => router.push(item.route as Href)}
-                style={[
-                  styles.quickRow,
-                  idx < quickLinks.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+                key={tile.id}
+                onPress={() => router.push(tile.route as Href)}
+                style={({ pressed }) => [
+                  styles.featureTile,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    opacity: pressed ? 0.88 : 1,
+                  },
                 ]}
               >
-                <View style={[styles.iconBadge, { backgroundColor: dark ? colors.slate100 : '#EEF4FF' }]}>
-                  <Icon size={17} color={item.color} />
+                <View style={[styles.iconBadge, { backgroundColor: tile.bg }]}>
+                  <Icon size={18} color={tile.color} />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{item.label}</Text>
-                  <Text style={{ color: colors.secondary, fontSize: 11 }}>{item.sub}</Text>
-                </View>
-                <Text style={{ color: colors.secondary, fontWeight: '800' }}>›</Text>
+                <Text style={{ color: colors.text, fontSize: 13.5, fontWeight: '800' }}>{tile.label}</Text>
+                <Text style={{ color: colors.secondary, fontSize: 11 }}>{tile.sub}</Text>
               </Pressable>
             );
           })}
-        </Card>
+        </View>
 
+        {/* Joined Groups */}
         {myCommunities.length > 0 ? (
           <View style={{ gap: 8 }}>
-            <Text style={{ color: colors.text, fontSize: 14, fontWeight: '900' }}>{t('community.myCommunities')}</Text>
+            <View style={styles.sectionHeader}>
+              <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '900' }}>{t('community.myCommunities')}</Text>
+              <Pressable onPress={() => router.push('/community/mine' as Href)}>
+                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>View All</Text>
+              </Pressable>
+            </View>
             {myCommunities.slice(0, 3).map((c) => (
               <Pressable key={c.id} onPress={() => router.push(`/community/${c.id}/chat` as Href)}>
                 <Card style={{ gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}>
-                      {c.exam_domain?.code ?? 'GENERAL'} • {(c.my_role ?? 'member').toUpperCase()}
+                      {c.exam_domain?.code ?? 'GENERAL'} • {c.visibility.toUpperCase()}
                     </Text>
-                    <Text style={{ color: colors.emerald, fontSize: 10, fontWeight: '800' }}>
-                      {c.is_joined ? 'Open Chat →' : 'Pending'}
-                    </Text>
+                    <Text style={{ color: colors.emerald, fontSize: 10, fontWeight: '800' }}>Open Chat →</Text>
                   </View>
                   <Text style={{ color: colors.text, fontSize: 14, fontWeight: '800' }}>{c.name}</Text>
                   <Text style={{ color: colors.secondary, fontSize: 11 }}>{c.member_count} members</Text>
@@ -180,10 +227,93 @@ export function CommunityScreen() {
           </View>
         ) : null}
 
+        {/* Trending Doubts */}
         <View style={{ gap: 8 }}>
-          <Text style={{ color: colors.text, fontSize: 14, fontWeight: '900' }}>Suggested Communities</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '900' }}>Trending Doubts</Text>
+            <Pressable onPress={() => router.push('/community/doubts' as Href)}>
+              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>See Forum →</Text>
+            </Pressable>
+          </View>
+          {trendingDoubts.length === 0 ? (
+            <EmptyState
+              title="No doubts posted yet"
+              description="Be the first to ask a question in the Doubt Forum."
+              actionLabel="Ask Doubt"
+              onAction={() => router.push('/community/doubts' as Href)}
+            />
+          ) : (
+            trendingDoubts.map((d) => (
+              <Pressable key={d.id} onPress={() => router.push(`/community/threads/${d.id}` as Href)}>
+                <Card style={{ gap: 6 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ color: '#109CB0', fontSize: 10, fontWeight: '800' }}>
+                      {d.examination?.short_code ?? 'PSC'} {d.subject ? `• ${d.subject.name_en}` : ''}
+                    </Text>
+                    <Text style={{ color: d.is_resolved ? colors.emerald : '#D97706', fontSize: 10, fontWeight: '800' }}>
+                      {d.is_resolved ? '✓ Resolved' : 'Open'}
+                    </Text>
+                  </View>
+                  <Text style={{ color: colors.text, fontSize: 13.5, fontWeight: '800' }} numberOfLines={2}>
+                    {d.title}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 14 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <ThumbsUp size={12} color={colors.secondary} />
+                      <Text style={{ color: colors.secondary, fontSize: 11 }}>{d.like_count ?? 0}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <MessageSquare size={12} color={colors.secondary} />
+                      <Text style={{ color: colors.secondary, fontSize: 11 }}>{d.reply_count ?? 0} answers</Text>
+                    </View>
+                  </View>
+                </Card>
+              </Pressable>
+            ))
+          )}
+        </View>
+
+        {/* Top Contributors Preview */}
+        {topContributors.length > 0 ? (
+          <View style={{ gap: 8 }}>
+            <View style={styles.sectionHeader}>
+              <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '900' }}>Top Contributors</Text>
+              <Pressable onPress={() => router.push('/community/leaderboard' as Href)}>
+                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>Leaderboard →</Text>
+              </Pressable>
+            </View>
+            <Card style={{ gap: 10 }}>
+              {topContributors.slice(0, 3).map((entry) => (
+                <View key={entry.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={[styles.rankBadge, { backgroundColor: entry.rank === 1 ? '#FF8200' : '#17105F' }]}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>#{entry.rank}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{entry.name}</Text>
+                    <Text style={{ color: colors.secondary, fontSize: 11 }}>
+                      {entry.answers_count ?? 0} answers · {entry.accepted_count ?? 0} accepted
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Award size={14} color="#109CB0" />
+                    <Text style={{ color: '#109CB0', fontSize: 12, fontWeight: '800' }}>{entry.points} pts</Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+          </View>
+        ) : null}
+
+        {/* Suggested Communities */}
+        <View style={{ gap: 8 }}>
+          <View style={styles.sectionHeader}>
+            <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '900' }}>Suggested Study Groups</Text>
+            <Pressable onPress={() => router.push('/community/discover' as Href)}>
+              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>Browse All</Text>
+            </Pressable>
+          </View>
           {suggested.length === 0 ? (
-            <EmptyState title="No communities yet" description="Check back soon or discover exam circles." />
+            <EmptyState title="No suggested groups" description="Check back soon or browse all study circles." />
           ) : (
             suggested.map((c) => (
               <Pressable key={c.id} onPress={() => router.push(`/community/${c.id}` as Href)}>
@@ -192,7 +322,10 @@ export function CommunityScreen() {
                     <Text style={{ color: colors.cobalt, fontSize: 10, fontWeight: '800' }}>
                       {c.exam_domain?.code ?? 'GENERAL'} • {c.visibility.toUpperCase()}
                     </Text>
-                    <Text style={{ color: colors.secondary, fontSize: 10 }}>{c.member_count} members</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Users size={11} color={colors.secondary} />
+                      <Text style={{ color: colors.secondary, fontSize: 10 }}>{c.member_count}</Text>
+                    </View>
                   </View>
                   <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{c.name}</Text>
                   {c.description ? (
@@ -203,6 +336,17 @@ export function CommunityScreen() {
             ))
           )}
         </View>
+
+        {/* Settings & Guidelines Row */}
+        <Pressable onPress={() => router.push('/community/notifications' as Href)}>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Bell size={16} color={colors.saffron} />
+            <Text style={{ flex: 1, color: colors.text, fontSize: 13, fontWeight: '700' }}>
+              {t('community.notifSettings')} & {t('community.guidelines')}
+            </Text>
+            <Text style={{ color: colors.secondary, fontWeight: '800' }}>›</Text>
+          </Card>
+        </Pressable>
       </ScrollView>
 
       <Modal transparent visible={inviteOpen} animationType="fade" onRequestClose={() => setInviteOpen(false)}>
@@ -231,14 +375,29 @@ const styles = StyleSheet.create({
   heroBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 10,
   },
-  quickRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  tileGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  featureTile: {
+    width: '48%',
+    flexGrow: 1,
+    minWidth: 145,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    gap: 6,
+  },
   iconBadge: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rankBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', padding: 20 },
   modalCard: { borderRadius: 18, padding: 20, gap: 12 },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13 },

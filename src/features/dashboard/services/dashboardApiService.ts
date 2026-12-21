@@ -100,6 +100,13 @@ export const dashboardApiService = {
     return res.data;
   },
 
+  async fetchCurrentAffairs(params?: { q?: string; page?: number }): Promise<DashboardPayload['current_affairs']> {
+    const res = await apiRequest<ApiSuccessEnvelope<DashboardPayload['current_affairs']>>('/api/v1/current-affairs', {
+      query: { q: params?.q?.trim() || undefined, page: params?.page ?? 1, per_page: 20 },
+    });
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
   async fetchNotifications(): Promise<{
     unreadCount: number;
     items: Array<{ id: string; title: string; body: string; created_at: string; read_at: string | null }>;

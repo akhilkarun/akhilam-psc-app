@@ -15,7 +15,6 @@ export function CommunityGroupsScreen() {
   const { language } = useTranslation();
 
   const [groups, setGroups] = useState<CommunityGroupItem[]>([]);
-  const [joinedIds, setJoinedIds] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,8 +35,8 @@ export function CommunityGroupsScreen() {
     void load();
   }, [load]);
 
-  const toggleJoin = (id: string) => {
-    setJoinedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleJoin = (_id: string) => {
+    router.push('/community/discover' as Href);
   };
 
   return (
@@ -77,7 +76,6 @@ export function CommunityGroupsScreen() {
           ) : (
             groups.map((group) => {
               const title = language === 'ml' ? group.name_ml || group.name_en : group.name_en;
-              const joined = Boolean(joinedIds[group.id]);
               return (
                 <Pressable
                   key={group.id}
@@ -94,8 +92,8 @@ export function CommunityGroupsScreen() {
                         <Text style={{ color: colors.cobalt, fontSize: 9, fontWeight: '800' }}>MODERATED GROUP</Text>
                       </View>
                       <Pressable onPress={() => toggleJoin(group.id)}>
-                        <Text style={{ color: joined ? colors.emerald : colors.primary, fontSize: 11, fontWeight: '800' }}>
-                          {joined ? 'Joined' : '+ Join'}
+                        <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>
+                          Study Circles →
                         </Text>
                       </Pressable>
                     </View>

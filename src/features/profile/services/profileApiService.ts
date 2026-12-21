@@ -92,4 +92,44 @@ export const profileApiService = {
     });
     return res.message;
   },
+
+  async changePassword(params: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }): Promise<string> {
+    const res = await apiRequest<ApiSuccessEnvelope<null>>('/api/v1/user/password', {
+      method: 'PUT',
+      body: params,
+    });
+    return res.message;
+  },
+
+  async uploadAvatar(formData: FormData): Promise<{ avatar_url?: string }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ avatar_url?: string }>>('/api/v1/user/profile/avatar', {
+      method: 'POST',
+      body: formData,
+    });
+    return res.data;
+  },
+
+  async fetchDevices(): Promise<Array<{ id: string; platform?: string; device_name?: string; last_active_at?: string | null }>> {
+    const res = await apiRequest<
+      ApiSuccessEnvelope<Array<{ id: string; platform?: string; device_name?: string; last_active_at?: string | null }>>
+    >('/api/v1/user/devices');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async updateCurrentDevice(payload: {
+    device_uuid: string;
+    platform: 'android' | 'ios' | 'web';
+    app_version: string;
+    device_name?: string;
+    os_version?: string;
+  }): Promise<void> {
+    await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/user/devices/current', {
+      method: 'PUT',
+      body: payload,
+    });
+  },
 };

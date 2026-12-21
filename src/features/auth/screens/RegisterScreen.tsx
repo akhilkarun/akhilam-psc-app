@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { type Href, useRouter } from 'expo-router';
+import { useAppStore } from '../../../store/appStore';
+import { useOnboardingStore } from '../../../store/onboardingStore';
 import { useReferenceData } from '../../../hooks/useReferenceData';
 import { type TranslationKey, useTranslation } from '../../../i18n';
 import { useAppTheme } from '../../../theme';
@@ -157,6 +159,8 @@ export function RegisterScreen() {
         acceptedTerms: values.acceptedTerms,
       });
 
+      useOnboardingStore.getState().resetOnboarding();
+      useAppStore.getState().setOnboardingComplete(false);
       setValues((prev) => ({ ...prev, password: '', confirmPassword: '' }));
       const nextRoute = await resolvePostAuthRoute();
       router.replace(nextRoute);

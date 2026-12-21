@@ -23,6 +23,7 @@ export type AppState = {
   applyBootstrapLocalization: (localization: LocalizationConfig) => void;
   toggleTheme: () => void;
   completeOnboarding: () => void;
+  setOnboardingComplete: (completed: boolean) => void;
   setGuest: (guest: boolean) => void;
   setHydrated: (hydrated: boolean) => void;
   toggleBookmark: (id: string) => void;
@@ -53,6 +54,7 @@ export const useAppStore = create<AppState>()(
       },
       toggleTheme: () => set((state) => ({ dark: !state.dark })),
       completeOnboarding: () => set({ onboardingComplete: true }),
+      setOnboardingComplete: (onboardingComplete) => set({ onboardingComplete }),
       setGuest: (guest) => set({ guest }),
       setHydrated: (hydrated) => set({ hydrated }),
       toggleBookmark: (id) =>

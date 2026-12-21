@@ -57,4 +57,27 @@ export const studyMaterialsApiService = {
     );
     return Array.isArray(res.data) ? res.data : res.data.packages ?? [];
   },
+
+  async fetchMaterialDownload(materialId: string): Promise<{ url?: string; files?: Array<{ url: string }> }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ url?: string; files?: Array<{ url: string }> }>>(
+      `/api/v1/study-materials/${materialId}/download`,
+    );
+    return res.data;
+  },
+
+  async requestOfflineDownloadUrls(packageId: string): Promise<{ chunks: Array<{ index: number; url: string }> }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ chunks: Array<{ index: number; url: string }> }>>(
+      `/api/v1/offline-packages/${packageId}/download-url`,
+      { method: 'POST', body: {} },
+    );
+    return res.data;
+  },
+
+  async syncBatch(operations: Array<{ client_op_id: string; type: string; payload: Record<string, unknown> }>): Promise<unknown> {
+    const res = await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/sync/batch', {
+      method: 'POST',
+      body: { operations },
+    });
+    return res.data;
+  },
 };

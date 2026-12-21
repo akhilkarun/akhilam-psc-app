@@ -132,7 +132,9 @@ export function CommunityDetailScreen({ communityId }: { communityId: string }) 
                 {[
                   { label: t('community.discussions') + ' & ' + t('community.pollsBattles'), icon: Trophy, route: `/community/${community.id}/engage` },
                   { label: t('community.members'), icon: Users, route: `/community/${community.id}/members` },
-                  { label: t('community.moderation'), icon: Shield, route: `/community/${community.id}/moderation` },
+                  ...(['owner', 'admin', 'moderator'].includes(community.my_role ?? '')
+                    ? [{ label: t('community.moderation'), icon: Shield, route: `/community/${community.id}/moderation` }]
+                    : []),
                   { label: t('community.notifSettings'), icon: Bell, route: `/community/${community.id}/moderation?tab=notifications` },
                 ].map((row, idx) => {
                   const Icon = row.icon;

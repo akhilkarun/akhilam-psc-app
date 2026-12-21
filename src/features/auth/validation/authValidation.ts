@@ -1,7 +1,9 @@
 import type { TranslationKey } from '../../../i18n';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const FULL_NAME_MAX_LENGTH = 100;
+export const FULL_NAME_MIN_LENGTH = 3;
+export const FULL_NAME_MAX_LENGTH = 100;
+const FULL_NAME_ALLOWED_REGEX = /^[\p{L}\p{M}\u{200C}\u{200D}]+(?:[ '-][\p{L}\p{M}\u{200C}\u{200D}]+)*$/u;
 const CUSTOM_QUALIFICATION_MAX_LENGTH = 80;
 const PASSWORD_MIN_LENGTH = 12;
 
@@ -217,14 +219,58 @@ export function validatePasswordComplexityKey(password: string): TranslationKey 
   return undefined;
 }
 
+export function validateFullNameKey(rawName: string): TranslationKey | undefined {
+  const trimmed = rawName.trim();
+  if (!trimmed) {
+    return 'validation.fullNameRequired';
+  }
+  if (trimmed.length < FULL_NAME_MIN_LENGTH) {
+    return 'validation.fullNameMinLength';
+  }
+  if (trimmed.length > FULL_NAME_MAX_LENGTH) {
+    return 'validation.fullNameMaxLength';
+  }
+  if (/\s{2,}/u.test(trimmed)) {
+    return 'validation.fullNameConsecutiveSpaces';
+  }
+  if (/\p{N}/u.test(trimmed)) {
+    return 'validation.fullNameNoNumbers';
+  }
+  if (!FULL_NAME_ALLOWED_REGEX.test(trimmed)) {
+    return 'validation.fullNameInvalidChars';
+  }
+  return undefined;
+}
+
+export function validateFullName(rawName: string): string | undefined {
+  const trimmed = rawName.trim();
+  if (!trimmed) {
+    return 'Full name is required.';
+  }
+  if (trimmed.length < FULL_NAME_MIN_LENGTH) {
+    return `Full name must be at least ${FULL_NAME_MIN_LENGTH} characters.`;
+  }
+  if (trimmed.length > FULL_NAME_MAX_LENGTH) {
+    return `Full name must be ${FULL_NAME_MAX_LENGTH} characters or fewer.`;
+  }
+  if (/\s{2,}/u.test(trimmed)) {
+    return 'Full name cannot contain multiple consecutive spaces.';
+  }
+  if (/\p{N}/u.test(trimmed)) {
+    return 'Full name must not contain numbers.';
+  }
+  if (!FULL_NAME_ALLOWED_REGEX.test(trimmed)) {
+    return 'Full name may only contain letters, single spaces, hyphens, or apostrophes.';
+  }
+  return undefined;
+}
+
 export function validateRegisterFormKeys(values: RegisterFormValues): RegisterErrorKeys {
   const errors: RegisterErrorKeys = {};
-  const trimmedName = values.fullName.trim();
+  const fullNameKey = validateFullNameKey(values.fullName);
 
-  if (!trimmedName) {
-    errors.fullName = 'validation.fullNameRequired';
-  } else if (trimmedName.length > FULL_NAME_MAX_LENGTH) {
-    errors.fullName = 'validation.fullNameMaxLength';
+  if (fullNameKey) {
+    errors.fullName = fullNameKey;
   }
 
   if (!values.stateId.trim()) {
@@ -285,12 +331,10 @@ export function validateRegisterFormKeys(values: RegisterFormValues): RegisterEr
 
 export function validateRegisterForm(values: RegisterFormValues): RegisterFormErrors {
   const errors: RegisterFormErrors = {};
-  const trimmedName = values.fullName.trim();
+  const fullNameError = validateFullName(values.fullName);
 
-  if (!trimmedName) {
-    errors.fullName = 'Full name is required.';
-  } else if (trimmedName.length > FULL_NAME_MAX_LENGTH) {
-    errors.fullName = `Full name must be ${FULL_NAME_MAX_LENGTH} characters or fewer.`;
+  if (fullNameError) {
+    errors.fullName = fullNameError;
   }
 
   if (!values.stateId.trim()) {

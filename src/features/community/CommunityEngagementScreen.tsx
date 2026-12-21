@@ -26,6 +26,7 @@ export function CommunityEngagementScreen({ communityId }: { communityId: string
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
   const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptionsText, setPollOptionsText] = useState('');
   const [battleTitle, setBattleTitle] = useState('');
 
   // Active battle state
@@ -61,25 +62,48 @@ export function CommunityEngagementScreen({ communityId }: { communityId: string
   }, [load]);
 
   const handleCreatePost = async () => {
-    if (newTitle.trim().length < 3 || newBody.trim().length < 3) return;
-    await communityApiService.createPost(communityId, { title: newTitle.trim(), body: newBody.trim() });
-    setNewTitle('');
-    setNewBody('');
-    await load();
+    if (newTitle.trim().length < 3 || newBody.trim().length < 3) {
+      Alert.alert('Validation', 'Please enter a title and description (at least 3 characters).');
+      return;
+    }
+    try {
+      await communityApiService.createPost(communityId, { title: newTitle.trim(), body: newBody.trim() });
+      setNewTitle('');
+      setNewBody('');
+      await load();
+    } catch (err) {
+      Alert.alert('Unable to Post', (err as ApiError).message || 'Could not create discussion.');
+    }
   };
 
   const handleCreatePoll = async () => {
-    if (pollQuestion.trim().length < 4) return;
-    await communityApiService.createPoll(communityId, { question: pollQuestion.trim(), options: ['Option A', 'Option B', 'Option C'] });
-    setPollQuestion('');
-    await load();
+    const options = pollOptionsText
+      .split(/\r?\n|,/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+    if (pollQuestion.trim().length < 4 || options.length < 2) {
+      Alert.alert('Validation', 'Enter a poll question and at least 2 options (comma or newline separated).');
+      return;
+    }
+    try {
+      await communityApiService.createPoll(communityId, { question: pollQuestion.trim(), options: options.slice(0, 6) });
+      setPollQuestion('');
+      setPollOptionsText('');
+      await load();
+    } catch (err) {
+      Alert.alert('Unable to Create Poll', (err as ApiError).message || 'Could not create poll.');
+    }
   };
 
   const handleCreateBattle = async () => {
     const title = battleTitle.trim() || '5-Question Rapid Battle';
-    await communityApiService.createBattle(communityId, { title, question_count: 5 });
-    setBattleTitle('');
-    await load();
+    try {
+      await communityApiService.createBattle(communityId, { title, question_count: 5 });
+      setBattleTitle('');
+      await load();
+    } catch (err) {
+      Alert.alert('Unable to Create Battle', (err as ApiError).message || 'Could not create quiz battle.');
+    }
   };
 
   const handleStartBattle = async (battleId: string) => {
@@ -165,6 +189,7 @@ export function CommunityEngagementScreen({ communityId }: { communityId: string
             <>
               <Card style={{ gap: 8 }}>
                 <TextInput value={pollQuestion} onChangeText={setPollQuestion} placeholder="Ask a poll question..." placeholderTextColor={colors.secondary} style={[styles.input, { borderColor: colors.border, color: colors.text, borderRadius: radius.md }]} />
+                <TextInput value={pollOptionsText} onChangeText={setPollOptionsText} placeholder="Options (comma or newline separated, min 2)..." placeholderTextColor={colors.secondary} multiline style={[styles.input, { borderColor: colors.border, color: colors.text, borderRadius: radius.md, minHeight: 56 }]} />
                 <PrimaryButton label="Create Poll" onPress={() => void handleCreatePoll()} />
               </Card>
               {polls.length === 0 ? <EmptyState title="No polls yet" description="Create a quick group poll." /> : polls.map((poll) => (

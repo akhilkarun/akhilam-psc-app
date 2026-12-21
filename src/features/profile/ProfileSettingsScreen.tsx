@@ -1,5 +1,5 @@
-import { type ComponentType, useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type Href, useRouter } from 'expo-router';
 import {
@@ -8,15 +8,19 @@ import {
   Crown,
   Download,
   Globe,
+  LogOut,
   MessageCircle,
   ShieldAlert,
   Target,
 } from 'lucide-react-native';
 import { ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { useAppStore } from '../../store/appStore';
+import { useOnboardingStore } from '../../store/onboardingStore';
 import { useAuthStore } from '../../stores/authStore';
+import { useNotificationStore } from '../../stores/notificationStore';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
+import { authApiService } from '../auth/services/authApiService';
 import { profileApiService, type UserProfileData } from './services/profileApiService';
 
 type MenuRow = {
@@ -40,6 +44,53 @@ export function ProfileSettingsScreen() {
   const [profile, setProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logoutInFlightRef = useRef(false);
+
+  const performLogout = useCallback(async () => {
+    if (logoutInFlightRef.current) return;
+    logoutInFlightRef.current = true;
+    setLoggingOut(true);
+    try {
+      await authApiService.logout('current').catch(() => undefined);
+    } finally {
+      useOnboardingStore.getState().resetOnboarding();
+      useAppStore.getState().setOnboardingComplete(false);
+      useNotificationStore.getState().reset();
+      setLoggingOut(false);
+      logoutInFlightRef.current = false;
+      router.replace('/login' as Href);
+    }
+  }, [router]);
+
+  const confirmLogout = useCallback(() => {
+    if (logoutInFlightRef.current || loggingOut) return;
+    const title = language === 'ml' ? 'ലോഗൗട്ട് ചെയ്യണോ?' : 'Log Out';
+    const message =
+      language === 'ml'
+        ? 'നിങ്ങളുടെ അക്കൗണ്ടിൽ നിന്ന് ലോഗൗട്ട് ചെയ്യാൻ ഉറപ്പാണോ?'
+        : 'Are you sure you want to log out of your account?';
+    const cancelText = language === 'ml' ? 'റദ്ദാക്കുക' : 'Cancel';
+    const confirmText = language === 'ml' ? 'ലോഗൗട്ട്' : 'Log Out';
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (window.confirm(`${title}\n\n${message}`)) {
+        performLogout().catch(() => undefined);
+      }
+      return;
+    }
+
+    Alert.alert(title, message, [
+      { text: cancelText, style: 'cancel' },
+      {
+        text: confirmText,
+        style: 'destructive',
+        onPress: () => {
+          performLogout().catch(() => undefined);
+        },
+      },
+    ]);
+  }, [language, loggingOut, performLogout]);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -223,6 +274,39 @@ export function ProfileSettingsScreen() {
           );
         })}
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={language === 'ml' ? 'ലോഗൗട്ട്' : 'Log Out'}
+        accessibilityState={{ disabled: loggingOut }}
+        disabled={loggingOut}
+        onPress={confirmLogout}
+        style={({ pressed }) => [
+          styles.logoutButton,
+          {
+            backgroundColor: dark ? '#2A0F14' : '#FEF2F2',
+            borderColor: dark ? '#7F1D1D' : '#FECACA',
+            opacity: loggingOut ? 0.65 : pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <View style={[styles.iconBadge, { backgroundColor: dark ? '#450A0A' : '#FEE2E2' }]}>
+          {loggingOut ? (
+            <ActivityIndicator size="small" color={dark ? '#F87171' : '#DC2626'} />
+          ) : (
+            <LogOut size={17} color={dark ? '#F87171' : '#DC2626'} strokeWidth={2.2} />
+          )}
+        </View>
+        <Text style={{ flex: 1, color: dark ? '#F87171' : '#DC2626', fontSize: 13, fontWeight: '800' }}>
+          {loggingOut
+            ? language === 'ml'
+              ? 'ലോഗൗട്ട് ചെയ്യുന്നു...'
+              : 'Logging out...'
+            : language === 'ml'
+              ? 'ലോഗൗട്ട്'
+              : 'Log Out'}
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -276,5 +360,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoutButton: {
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
   },
 });

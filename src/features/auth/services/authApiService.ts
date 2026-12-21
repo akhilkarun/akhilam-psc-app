@@ -249,6 +249,25 @@ export const authApiService = {
     return res.message;
   },
 
+  async resetPassword(params: {
+    email: string;
+    token: string;
+    password: string;
+    password_confirmation: string;
+  }): Promise<string> {
+    const res = await apiRequest<ApiSuccessEnvelope<null>>('/api/v1/auth/password/reset', {
+      method: 'POST',
+      auth: false,
+      body: {
+        email: params.email.trim().toLowerCase(),
+        token: params.token.trim(),
+        password: params.password,
+        password_confirmation: params.password_confirmation,
+      },
+    });
+    return res.message;
+  },
+
   async logout(scope: 'current' | 'all' = 'current'): Promise<void> {
     try {
       await apiRequest<ApiSuccessEnvelope<null>>('/api/v1/auth/logout', {

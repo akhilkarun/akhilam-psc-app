@@ -102,7 +102,7 @@ export function ComposeDoubtAndBattleScreen() {
             <PrimaryButton
               label="Start 1v1 Rapid Quiz Drill →"
               variant="secondary"
-              onPress={() => router.push('/topic-quiz' as Href)}
+              onPress={() => router.push('/community/battles' as Href)}
             />
           </Card>
         </ScrollView>

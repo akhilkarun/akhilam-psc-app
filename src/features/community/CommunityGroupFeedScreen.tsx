@@ -76,18 +76,20 @@ export function CommunityGroupFeedScreen({ groupId, groupName }: { groupId: stri
             />
           ) : (
             threads.map((thread) => (
-              <Card key={thread.id} style={{ gap: 6 }}>
-                <View style={styles.metaRow}>
-                  <Text style={{ color: colors.secondary, fontSize: 10 }}>
-                    Posted by {thread.author?.name ?? 'Aspirant'}
-                  </Text>
-                  <Text style={{ color: colors.secondary, fontSize: 10 }}>
-                    {thread.replies_count ?? 0} replies
-                  </Text>
-                </View>
-                <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{thread.title}</Text>
-                <Text style={{ color: colors.secondary, fontSize: 12, lineHeight: 18 }}>{thread.body}</Text>
-              </Card>
+              <Pressable key={thread.id} onPress={() => router.push(`/community/threads/${thread.id}` as Href)}>
+                <Card style={{ gap: 6 }}>
+                  <View style={styles.metaRow}>
+                    <Text style={{ color: colors.secondary, fontSize: 10 }}>
+                      Posted by {thread.author?.name ?? 'Aspirant'}
+                    </Text>
+                    <Text style={{ color: colors.secondary, fontSize: 10 }}>
+                      {thread.replies_count ?? 0} replies
+                    </Text>
+                  </View>
+                  <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{thread.title}</Text>
+                  <Text style={{ color: colors.secondary, fontSize: 12, lineHeight: 18 }}>{thread.body}</Text>
+                </Card>
+              </Pressable>
             ))
           )}
         </ScrollView>

@@ -17,6 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FolderOpen, Pin, Search, Send, Users } from 'lucide-react-native';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
 import { AppHeader, Card } from '../../components/ui/AppPrimitives';
+import { reverbClient } from '../../services/reverbClient';
+import { useNotificationStore } from '../../stores/notificationStore';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
 import { type CommunityMessageItem, communityApiService } from './services/communityApiService';
@@ -49,6 +51,12 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
 
   const [selectedMsg, setSelectedMsg] = useState<CommunityMessageItem | null>(null);
   const sendingRef = useRef(false);
+  const latestCursorRef = useRef<number | undefined>(undefined);
+  const realtimeConnected = useNotificationStore((s) => s.realtimeConnected);
+
+  useEffect(() => {
+    latestCursorRef.current = messages[0]?.cursor_id;
+  }, [messages]);
 
   const loadInitial = useCallback(async () => {
     if (!communityId) return;
@@ -72,11 +80,25 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
     loadInitial().catch(() => undefined);
   }, [loadInitial]);
 
-  // Realtime polling fallback every 5 seconds
+  // Laravel Reverb real-time subscription with polling fallback when disconnected
   useEffect(() => {
     if (!communityId) return undefined;
+
+    const unsubscribe = reverbClient.subscribe(`private-community.${communityId}`, (event, data) => {
+      const payload = (data.payload ?? {}) as CommunityMessageItem & { id?: string };
+      if (event === 'community.message_created' && payload?.id) {
+        setMessages((prev) => (prev.some((m) => m.id === payload.id) ? prev : [payload, ...prev]));
+        communityApiService.markRead(communityId).catch(() => undefined);
+      } else if (event === 'community.message_edited' && payload?.id) {
+        setMessages((prev) => prev.map((m) => (m.id === payload.id ? { ...m, ...payload } : m)));
+      } else if (event === 'community.message_deleted' && payload?.id) {
+        setMessages((prev) => prev.filter((m) => m.id !== payload.id));
+      }
+    });
+
     const timer = setInterval(() => {
-      const newest = messages[0]?.cursor_id;
+      if (realtimeConnected) return;
+      const newest = latestCursorRef.current;
       communityApiService
         .fetchMessages(communityId, newest ? { after: newest } : undefined)
         .then((res) => {
@@ -92,8 +114,12 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
         })
         .catch(() => undefined);
     }, 5000);
-    return () => clearInterval(timer);
-  }, [communityId, messages]);
+
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+    };
+  }, [communityId, realtimeConnected]);
 
   const loadOlder = async () => {
     if (!hasMore || !oldestCursor) return;
@@ -329,11 +355,32 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
                 onPress={() => {
                   const id = selectedMsg.id;
                   setSelectedMsg(null);
-                  communityApiService.deleteMessage(id).then(() => loadInitial()).catch(() => undefined);
+                  communityApiService
+                    .deleteMessage(id)
+                    .then(() => loadInitial())
+                    .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not delete message.'));
                 }}
                 style={styles.sheetAction}
               >
                 <Text style={{ color: colors.crimson, fontWeight: '700' }}>Delete Message</Text>
+              </Pressable>
+            ) : null}
+            {selectedMsg ? (
+              <Pressable
+                onPress={() => {
+                  const id = selectedMsg.id;
+                  const nextPinned = !selectedMsg.is_pinned;
+                  setSelectedMsg(null);
+                  communityApiService
+                    .pinMessage(id, nextPinned)
+                    .then(() => loadInitial())
+                    .catch((err) => Alert.alert('Pin Failed', (err as ApiError).message || 'Only group moderators can pin messages.'));
+                }}
+                style={styles.sheetAction}
+              >
+                <Text style={{ color: colors.text, fontWeight: '700' }}>
+                  {selectedMsg.is_pinned ? 'Unpin Message' : 'Pin Message'}
+                </Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -342,7 +389,7 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
                   communityApiService
                     .submitReport({ community_id: communityId, reportable_type: 'message', reportable_id: selectedMsg.id, reason: 'Inappropriate content' })
                     .then(() => Alert.alert('Reported', 'Moderators have received your report.'))
-                    .catch(() => undefined);
+                    .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not submit report.'));
                 }
                 setSelectedMsg(null);
               }}

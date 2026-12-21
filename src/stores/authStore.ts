@@ -5,6 +5,7 @@ import {
   loadSessionTokens,
   saveSessionTokens,
 } from '../services/secureSessionStorage';
+import { useOnboardingStore } from '../store/onboardingStore';
 
 export type MobileUserSummary = {
   id: string;
@@ -110,6 +111,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   clearSession: async () => {
     await clearSessionTokens();
+    useOnboardingStore.getState().resetOnboarding();
     set({
       user: null,
       accessToken: null,

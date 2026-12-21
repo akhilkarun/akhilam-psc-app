@@ -12,15 +12,102 @@ export type CommunityGroupItem = {
 
 export type CommunityThreadItem = {
   id: string;
+  thread_type?: 'doubt' | 'post';
   title: string;
   body: string;
   author: { id?: string; name: string; is_guest?: boolean } | null;
+  examination?: { id: string; short_code?: string | null; name_en: string; name_ml?: string | null } | null;
+  subject?: { id: string; name_en: string; name_ml?: string | null } | null;
   replies_count?: number;
   reply_count?: number;
   like_count?: number;
   liked?: boolean;
   is_pinned?: boolean;
+  is_locked?: boolean;
+  is_resolved?: boolean;
   created_at: string;
+};
+
+export type CommunityReplyItem = {
+  id: string;
+  parent_reply_id?: string | null;
+  body: string;
+  is_accepted: boolean;
+  is_verified: boolean;
+  verified_by?: { id: string; name: string } | null;
+  upvote_count: number;
+  upvoted: boolean;
+  is_mine?: boolean;
+  author: { id: string; name: string } | null;
+  created_at: string | null;
+};
+
+export type CommunityLeaderboardEntry = {
+  rank: number;
+  user_id: string;
+  name: string;
+  district?: string | null;
+  points: number;
+  answers_count?: number;
+  accepted_count?: number;
+  verified_count?: number;
+  battle_points?: number;
+  battles_played?: number;
+  total_correct?: number;
+};
+
+export type CommunityHubData = {
+  joined_groups: CommunityItem[];
+  suggested_groups: CommunityItem[];
+  trending_doubts: CommunityThreadItem[];
+  top_contributors: CommunityLeaderboardEntry[];
+  stats: {
+    joined_groups_count: number;
+    open_battles_count: number;
+    unanswered_doubts_count: number;
+  };
+};
+
+export type GlobalBattleListItem = {
+  id: string;
+  title: string;
+  mode: 'group' | '1v1' | 'topic' | 'exam';
+  difficulty?: string | null;
+  status: 'lobby' | 'active' | 'completed';
+  question_count: number;
+  duration_sec: number;
+  participants_count: number;
+  creator_name: string | null;
+  subject?: { id: string; name_en: string } | null;
+  examination?: { id: string; short_code?: string | null; name_en: string } | null;
+  created_at?: string | null;
+};
+
+export type BattleHistoryItem = {
+  battle_id: string;
+  title: string;
+  mode: string;
+  status: string;
+  score: number;
+  correct_count: number;
+  question_count: number;
+  time_taken_ms: number;
+  completed_at?: string | null;
+};
+
+export type BattleCompletionResult = {
+  battle_id: string;
+  status: string;
+  is_draw: boolean;
+  winner_user_id: string | null;
+  leaderboard: Array<{
+    rank: number;
+    user_id: string;
+    name: string;
+    score: number;
+    correct_count: number;
+    time_taken_ms: number;
+  }>;
 };
 
 export type CommunityConfig = {
@@ -536,11 +623,203 @@ export const communityApiService = {
     return res.data.threads ?? [];
   },
 
-  async createThread(params: { title: string; body: string }): Promise<CommunityThreadItem> {
+  async createThread(params: {
+    title: string;
+    body: string;
+    examId?: string;
+    categoryId?: string;
+    subjectId?: string;
+    topicId?: string;
+    threadType?: 'doubt' | 'discussion' | 'post';
+    categoryTag?: string;
+    communityId?: string;
+  }): Promise<CommunityThreadItem> {
     const res = await apiRequest<ApiSuccessEnvelope<{ thread: CommunityThreadItem } | CommunityThreadItem>>(
       '/api/v1/community/threads',
-      { method: 'POST', body: { title: params.title.trim(), body: params.body.trim() } },
+      {
+        method: 'POST',
+        body: {
+          title: params.title.trim(),
+          body: params.body.trim(),
+          ...(params.examId ? { examination_id: params.examId } : {}),
+          ...(params.categoryId ? { exam_category_id: params.categoryId } : {}),
+          ...(params.subjectId ? { subject_id: params.subjectId } : {}),
+          ...(params.topicId ? { topic_id: params.topicId } : {}),
+          ...(params.threadType ? { thread_type: params.threadType } : {}),
+          ...(params.categoryTag ? { category_tag: params.categoryTag } : {}),
+          ...(params.communityId ? { community_id: params.communityId } : {}),
+        },
+      },
     );
     return 'thread' in res.data ? res.data.thread : res.data;
+  },
+
+  async saveThreadBookmark(threadId: string): Promise<{ id: string }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ id: string }>>('/api/v1/user/bookmarks', {
+      method: 'PUT',
+      body: { type: 'community_thread', item_id: threadId },
+    });
+    return res.data;
+  },
+
+  async removeBookmark(bookmarkUuid: string): Promise<void> {
+    await apiRequest(`/api/v1/user/bookmarks/${bookmarkUuid}`, { method: 'DELETE' });
+  },
+
+  async fetchHub(): Promise<CommunityHubData> {
+    const res = await apiRequest<ApiSuccessEnvelope<CommunityHubData>>('/api/v1/community/hub');
+    return res.data;
+  },
+
+  async fetchLeaderboard(params?: {
+    period?: 'weekly' | 'monthly' | 'all';
+    type?: 'contributors' | 'battles';
+  }): Promise<{ type: string; period: string; entries: CommunityLeaderboardEntry[] }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ type: string; period: string; entries: CommunityLeaderboardEntry[] }>>(
+      '/api/v1/community/leaderboard',
+      { query: params },
+    );
+    return res.data;
+  },
+
+  async fetchDoubts(params?: {
+    q?: string;
+    examId?: string;
+    subjectId?: string;
+    filter?: 'all' | 'unanswered' | 'answered' | 'verified';
+    sort?: 'latest' | 'popular';
+    page?: number;
+  }): Promise<CommunityThreadItem[]> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ threads: CommunityThreadItem[] }>>(
+      '/api/v1/community/threads',
+      {
+        query: {
+          page: params?.page ?? 1,
+          per_page: 25,
+          ...(params?.q ? { q: params.q } : {}),
+          ...(params?.examId ? { exam_id: params.examId } : {}),
+          ...(params?.subjectId ? { subject_id: params.subjectId } : {}),
+          ...(params?.filter ? { filter: params.filter } : {}),
+          ...(params?.sort ? { sort: params.sort } : {}),
+        },
+      },
+    );
+    return res.data.threads ?? [];
+  },
+
+  async fetchThreadDetail(threadId: string): Promise<CommunityThreadItem> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ thread: CommunityThreadItem }>>(
+      `/api/v1/community/threads/${threadId}`,
+    );
+    return res.data.thread;
+  },
+
+  async deleteThread(threadId: string): Promise<void> {
+    await apiRequest(`/api/v1/community/threads/${threadId}`, { method: 'DELETE' });
+  },
+
+  async fetchThreadReplies(threadId: string): Promise<CommunityReplyItem[]> {
+    const res = await apiRequest<ApiSuccessEnvelope<CommunityReplyItem[]>>(`/api/v1/posts/${threadId}/replies`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async createThreadReply(threadId: string, body: string, parentReplyId?: string): Promise<CommunityReplyItem> {
+    const res = await apiRequest<ApiSuccessEnvelope<CommunityReplyItem>>(
+      `/api/v1/posts/${threadId}/replies`,
+      { method: 'POST', body: { body: body.trim(), ...(parentReplyId ? { parent_reply_id: parentReplyId } : {}) } },
+    );
+    return res.data;
+  },
+
+  async toggleReplyUpvote(replyId: string): Promise<{ upvoted: boolean; upvote_count: number }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ upvoted: boolean; upvote_count: number }>>(
+      `/api/v1/replies/${replyId}/upvote`,
+      { method: 'POST' },
+    );
+    return res.data;
+  },
+
+  async acceptReply(replyId: string): Promise<void> {
+    await apiRequest(`/api/v1/replies/${replyId}/accept`, { method: 'POST' });
+  },
+
+  async fetchGlobalBattles(params?: { status?: string; mode?: string }): Promise<{
+    battles: GlobalBattleListItem[];
+    history: BattleHistoryItem[];
+  }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ battles: GlobalBattleListItem[]; history: BattleHistoryItem[] }>>(
+      '/api/v1/quiz-battles',
+      { query: params },
+    );
+    return res.data;
+  },
+
+  async matchmakeBattle(params: {
+    mode?: '1v1' | 'topic' | 'exam';
+    subject_id?: string;
+    examination_id?: string;
+    difficulty?: 'easy' | 'medium' | 'hard';
+    question_count?: number;
+  }): Promise<{
+    battle_id: string;
+    title: string;
+    mode: string;
+    status: 'lobby' | 'active' | 'completed';
+    question_count: number;
+    duration_sec: number;
+    matched: boolean;
+  }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{
+      battle_id: string;
+      title: string;
+      mode: string;
+      status: 'lobby' | 'active' | 'completed';
+      question_count: number;
+      duration_sec: number;
+      matched: boolean;
+    }>>('/api/v1/quiz-battles/matchmake', { method: 'POST', body: params });
+    return res.data;
+  },
+
+  async joinBattle(battleId: string): Promise<void> {
+    await apiRequest(`/api/v1/quiz-battles/${battleId}/join`, { method: 'POST' });
+  },
+
+  async completeBattle(battleId: string): Promise<BattleCompletionResult> {
+    const res = await apiRequest<ApiSuccessEnvelope<BattleCompletionResult>>(
+      `/api/v1/quiz-battles/${battleId}/complete`,
+      { method: 'POST' },
+    );
+    return res.data;
+  },
+
+  async toggleFollowUser(targetUserId: string): Promise<{ following: boolean }> {
+    const res = await apiRequest<ApiSuccessEnvelope<{ following: boolean }>>(
+      `/api/v1/community/users/${targetUserId}/follow`,
+      { method: 'POST' },
+    );
+    return res.data;
+  },
+
+  async removeReaction(messageId: string, emoji: string): Promise<void> {
+    await apiRequest(`/api/v1/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async closePoll(pollId: string): Promise<void> {
+    await apiRequest(`/api/v1/polls/${pollId}/close`, { method: 'POST' });
+  },
+
+  async updateReply(replyId: string, body: string): Promise<void> {
+    await apiRequest(`/api/v1/replies/${replyId}`, { method: 'PATCH', body: { body } });
+  },
+
+  async deleteReply(replyId: string): Promise<void> {
+    await apiRequest(`/api/v1/replies/${replyId}`, { method: 'DELETE' });
+  },
+
+  async verifyReply(replyId: string): Promise<void> {
+    await apiRequest(`/api/v1/replies/${replyId}/verify`, { method: 'POST' });
   },
 };

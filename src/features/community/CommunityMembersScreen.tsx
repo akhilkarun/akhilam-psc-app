@@ -42,8 +42,8 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
     try {
       const profile = await communityApiService.fetchMemberProfile(communityId, userId);
       setSelected(profile);
-    } catch {
-      // ignore
+    } catch (err) {
+      Alert.alert('Profile Unavailable', (err as ApiError).message || 'Unable to load member profile.');
     }
   };
 
@@ -101,7 +101,7 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
                     communityApiService
                       .submitReport({ community_id: communityId, reportable_type: 'member', reportable_id: selected.id, reason: 'Abusive behavior' })
                       .then(() => Alert.alert('Reported', 'Member report submitted.'))
-                      .catch(() => undefined);
+                      .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not submit report.'));
                     setSelected(null);
                   }}
                 />
@@ -112,7 +112,7 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
                     communityApiService
                       .blockUser(communityId, selected.id)
                       .then(() => Alert.alert('Blocked', 'Messages from this user are now hidden for you.'))
-                      .catch(() => undefined);
+                      .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not block user.'));
                     setSelected(null);
                   }}
                 />

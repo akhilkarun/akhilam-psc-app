@@ -1,3 +1,4 @@
+import type { ReferenceExaminationRecord } from '../../../db/repositories/referenceDataRepository';
 import { apiRequest } from '../../../services/apiClient';
 import { useAppStore } from '../../../store/appStore';
 import { useAuthStore } from '../../../stores/authStore';
@@ -16,6 +17,17 @@ export type MeProfileResponse = {
     name_en: string;
     name_ml?: string | null;
   } | null;
+  selected_exam_domains?: ExamDomainItem[];
+  onboarding_progress?: {
+    account_created: boolean;
+    domains_selected: boolean;
+    category_selected: boolean;
+    target_exams_selected: boolean;
+    goals_completed: boolean;
+    completed_steps: string[];
+    current_step: string;
+    onboarding_completed: boolean;
+  };
   primary_exam_category?: {
     id: string;
     slug: string;
@@ -63,6 +75,29 @@ export const onboardingApiService = {
       { auth: false },
     );
     return res.data.domains ?? [];
+  },
+
+  async fetchExaminations(params?: { domain?: string }): Promise<ReferenceExaminationRecord[]> {
+    const res = await apiRequest<
+      ApiSuccessEnvelope<{ examinations?: ReferenceExaminationRecord[] }>
+    >('/api/v1/examinations', {
+      auth: false,
+      query: params?.domain ? { domain: params.domain } : undefined,
+    });
+    return res.data.examinations ?? [];
+  },
+
+  async saveExamDomains(params: {
+    domainIds: readonly string[];
+    primaryDomainId?: string;
+  }): Promise<void> {
+    await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/me/preferences/exam-domains', {
+      method: 'PUT',
+      body: {
+        domain_ids: [...params.domainIds],
+        ...(params.primaryDomainId ? { primary_domain_id: params.primaryDomainId } : {}),
+      },
+    });
   },
 
   async saveMainExamCategory(examCategoryId: string): Promise<void> {

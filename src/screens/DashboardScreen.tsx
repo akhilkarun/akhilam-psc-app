@@ -37,6 +37,7 @@ import {
 import { useTranslation } from '../i18n';
 import { useFeatureConfigStore } from '../stores/featureConfigStore';
 import { useAppTheme } from '../theme';
+import { useNotificationStore } from '../stores/notificationStore';
 import type { ApiError } from '../types';
 
 export function DashboardScreen() {
@@ -53,6 +54,8 @@ export function DashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const storeUnreadCount = useNotificationStore((s) => s.unreadCount);
+  const setStoreUnreadCount = useNotificationStore((s) => s.setUnreadCount);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsList, setNotificationsList] = useState<
     Array<{ id: string; title: string; body: string; created_at: string; read_at: string | null }>
@@ -66,7 +69,9 @@ export function DashboardScreen() {
     try {
       const payload = await dashboardApiService.fetchDashboard();
       setDashboard(payload);
-      setUnreadCount(payload.notifications?.unread_count ?? 0);
+      const nextUnread = payload.notifications?.unread_count ?? 0;
+      setUnreadCount(nextUnread);
+      setStoreUnreadCount(nextUnread);
       if (payload.notifications?.recent) {
         setNotificationsList(
           payload.notifications.recent.map((n) => ({
@@ -90,16 +95,9 @@ export function DashboardScreen() {
     loadDashboard().catch(() => undefined);
   }, [loadDashboard]);
 
-  const handleOpenNotifications = useCallback(async () => {
-    setNotificationsOpen(true);
-    try {
-      const res = await dashboardApiService.fetchNotifications();
-      setUnreadCount(res.unreadCount);
-      setNotificationsList(res.items);
-    } catch {
-      // Keep existing list on transient error
-    }
-  }, []);
+  const handleOpenNotifications = useCallback(() => {
+    router.push('/notifications' as Href);
+  }, [router]);
 
   const handleMarkAllRead = useCallback(async () => {
     try {
@@ -195,9 +193,11 @@ export function DashboardScreen() {
               style={[styles.iconBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
             >
               <Bell size={18} color={colors.text} strokeWidth={2.2} />
-              {unreadCount > 0 ? (
+              {(storeUnreadCount || unreadCount) > 0 ? (
                 <View style={styles.unreadBadge}>
-                  <Text style={styles.unreadBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                  <Text style={styles.unreadBadgeText}>
+                    {(storeUnreadCount || unreadCount) > 9 ? '9+' : storeUnreadCount || unreadCount}
+                  </Text>
                 </View>
               ) : null}
             </Pressable>

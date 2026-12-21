@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, LoadingState } from '../../components/feedback/StateViews';
 import { AppHeader, Card, LanguageToggle, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
+import type { ApiError } from '../../types';
 import { type CommunityNotificationPrefs, communityApiService } from './services/communityApiService';
 
 export function CommunitySettingsAndModScreen({
@@ -132,10 +133,31 @@ export function CommunitySettingsAndModScreen({
                         {r.reportable_type.toUpperCase()} • {r.reason} ({r.status})
                       </Text>
                       {r.status === 'pending' ? (
-                        <PrimaryButton
-                          label="Resolve Report"
-                          onPress={() => communityApiService.resolveReport(r.id, 'resolved', 'Reviewed').then(() => load())}
-                        />
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <View style={{ flex: 1 }}>
+                            <PrimaryButton
+                              label="Resolve"
+                              onPress={() =>
+                                communityApiService
+                                  .resolveReport(r.id, 'resolved', 'Reviewed')
+                                  .then(() => load())
+                                  .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not resolve report.'))
+                              }
+                            />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <PrimaryButton
+                              label="Dismiss"
+                              variant="secondary"
+                              onPress={() =>
+                                communityApiService
+                                  .resolveReport(r.id, 'dismissed', 'Dismissed')
+                                  .then(() => load())
+                                  .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not dismiss report.'))
+                              }
+                            />
+                          </View>
+                        </View>
                       ) : null}
                     </View>
                   ))
@@ -154,7 +176,12 @@ export function CommunitySettingsAndModScreen({
                         <PrimaryButton
                           label="Unblock"
                           variant="secondary"
-                          onPress={() => communityApiService.unblockUser(communityId, u.id).then(() => load())}
+                          onPress={() =>
+                            communityApiService
+                              .unblockUser(communityId, u.id)
+                              .then(() => load())
+                              .catch((err) => Alert.alert('Error', (err as ApiError).message || 'Could not unblock user.'))
+                          }
                         />
                       ) : null}
                     </View>

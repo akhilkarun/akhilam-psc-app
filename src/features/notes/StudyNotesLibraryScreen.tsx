@@ -15,7 +15,7 @@ import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
 import { type StudyMaterialItem, studyMaterialsApiService } from '../pyq/services/studyMaterialsApiService';
-import { audiobookApiService, type AudiobookItem } from './services/audiobookApiService';
+import { type AudiobookItem, mediaApiService } from '../media/services/mediaApiService';
 
 type FilterTab = 'all' | 'note' | 'revision' | 'audio';
 
@@ -35,7 +35,7 @@ export function StudyNotesLibraryScreen() {
     try {
       const [mats, audio] = await Promise.all([
         studyMaterialsApiService.fetchMaterials(),
-        audiobookApiService.fetchAudiobooks().catch(() => [] as AudiobookItem[]),
+        mediaApiService.fetchAudiobooks().catch(() => [] as AudiobookItem[]),
       ]);
       setMaterials(mats);
       setAudiobooks(audio);
@@ -192,7 +192,7 @@ export function StudyNotesLibraryScreen() {
                       <Text style={{ color: '#7C3AED', fontSize: 10, fontWeight: '800' }}>AUDIOBOOK</Text>
                       <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
                       <Text style={{ color: colors.secondary, fontSize: 11 }}>
-                        {book.tracks_count ?? 0} chapters
+                        {book.chapters_count ?? 0} chapters
                         {book.total_duration_sec ? ` • ${Math.round(book.total_duration_sec / 60)} mins` : ''}
                       </Text>
                     </View>

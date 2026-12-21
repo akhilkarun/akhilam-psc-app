@@ -135,4 +135,9 @@ export const mockExamApiService = {
     );
     return Array.isArray(res.data) ? res.data : [];
   },
+
+  async fetchMockExamDetail(mockId: string): Promise<MockExamSummary> {
+    const res = await apiRequest<ApiSuccessEnvelope<MockExamSummary>>(`/api/v1/mock-exams/${mockId}`);
+    return res.data;
+  },
 };
