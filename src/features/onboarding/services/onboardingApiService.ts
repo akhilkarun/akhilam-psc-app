@@ -2,7 +2,7 @@ import type { ReferenceExaminationRecord } from '../../../db/repositories/refere
 import { apiRequest } from '../../../services/apiClient';
 import { useAppStore } from '../../../store/appStore';
 import { useAuthStore } from '../../../stores/authStore';
-import type { ApiSuccessEnvelope } from '../../../types';
+import type { ApiError, ApiSuccessEnvelope } from '../../../types';
 
 export type MeProfileResponse = {
   id: string;
@@ -90,14 +90,24 @@ export const onboardingApiService = {
   async saveExamDomains(params: {
     domainIds: readonly string[];
     primaryDomainId?: string;
+    fallbackCategoryId?: string;
   }): Promise<void> {
-    await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/me/preferences/exam-domains', {
-      method: 'PUT',
-      body: {
-        domain_ids: [...params.domainIds],
-        ...(params.primaryDomainId ? { primary_domain_id: params.primaryDomainId } : {}),
-      },
-    });
+    try {
+      await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/me/preferences/exam-domains', {
+        method: 'PUT',
+        body: {
+          domain_ids: [...params.domainIds],
+          ...(params.primaryDomainId ? { primary_domain_id: params.primaryDomainId } : {}),
+        },
+      });
+    } catch (err) {
+      const apiErr = err as ApiError;
+      if (apiErr.status === 404 && params.fallbackCategoryId) {
+        await this.saveMainExamCategory(params.fallbackCategoryId);
+        return;
+      }
+      throw err;
+    }
   },
 
   async saveMainExamCategory(examCategoryId: string): Promise<void> {

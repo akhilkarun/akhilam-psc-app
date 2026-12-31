@@ -110,9 +110,11 @@ export type AudiobookTrack = {
   title_ml: string;
   duration_sec: number;
   version: number;
+  sort_order?: number;
   checksum_sha256: string;
   transcript_vtt?: string | null;
   locked: boolean;
+  audio_available?: boolean;
   stream_url?: string | null;
   progress?: AudioProgress | null;
 };

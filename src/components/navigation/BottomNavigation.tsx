@@ -55,8 +55,8 @@ export function BottomNavigation() {
     >
       {BOTTOM_NAV_TABS.map((tab) => {
         const active = isTabActive(tab, pathname);
-        const activeColor = dark ? colors.cobalt : '#1B439B';
-        const inactiveColor = dark ? colors.secondary : '#64748B';
+        const activeColor = colors.primary;
+        const inactiveColor = colors.slate500;
         const label = t(tab.labelKey);
 
         return (
@@ -114,21 +114,28 @@ export function BottomNavigation() {
 const styles = StyleSheet.create({
   bar: {
     borderTopWidth: 1,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingTop: 4,
-    paddingHorizontal: 4,
+    paddingTop: 6,
+    paddingHorizontal: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 10,
   },
   tab: {
     flex: 1,
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   topIndicator: {
-    width: 22,
+    width: 24,
     height: 3,
     borderRadius: 999,
     marginBottom: 2,
@@ -139,6 +146,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   label: {
-    fontSize: 10,
+    fontSize: 11,
   },
 });

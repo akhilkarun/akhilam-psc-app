@@ -135,6 +135,19 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
       }
 
       statusSub = player.addListener('playbackStatusUpdate', (status) => {
+        if (seq !== loadSequence) {
+          return;
+        }
+        const statusWithError = status as { error?: unknown; playing?: boolean; isBuffering?: boolean; currentTime?: number; duration?: number; didJustFinish?: boolean };
+        if (statusWithError.error) {
+          const msg =
+            typeof statusWithError.error === 'string'
+              ? statusWithError.error
+              : 'Audio playback failed. Check your connection and try again.';
+          set({ isPlaying: false, isLoading: false, error: msg });
+          return;
+        }
+
         const pos = Math.floor(status.currentTime ?? 0);
         const dur = Math.floor(status.duration ?? track.duration_sec);
         set({
@@ -142,6 +155,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
           isLoading: Boolean(status.isBuffering),
           positionSec: pos,
           durationSec: dur > 0 ? dur : track.duration_sec,
+          error: null,
         });
 
         const now = Date.now();

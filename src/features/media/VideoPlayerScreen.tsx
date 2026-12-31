@@ -1,11 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { CheckCircle2, FileText, Lock, RotateCcw, RotateCw } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
 } from 'react-native';
 import { AppShell } from '../../layouts/AppShell';
 import { useAppTheme } from '../../theme';
+import { openPdfInApp } from '../pdf/pdfViewerNavigation';
 import { mediaApiService, type VideoClassDetail } from './services/mediaApiService';
 
 function formatTime(sec: number): string {
@@ -30,6 +30,7 @@ function formatTime(sec: number): string {
 const RATES = [1, 1.25, 1.5, 2, 0.75] as const;
 
 export function VideoPlayerScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useAppTheme();
 
@@ -234,8 +235,15 @@ export function VideoPlayerScreen() {
                   <Pressable
                     key={att.id}
                     onPress={() => {
-                      void Linking.openURL(att.url).catch(() => {
-                        Alert.alert('Unable to Open File', 'Could not open this attachment URL.');
+                      if (!att.url) {
+                        Alert.alert('Unable to Open File', 'This attachment is currently unavailable.');
+                        return;
+                      }
+                      openPdfInApp(router, {
+                        url: att.url,
+                        title: att.file_name,
+                        fileId: att.id,
+                        mimeType: att.mime_type || 'application/pdf',
                       });
                     }}
                     style={[styles.rowItem, { borderColor: colors.border }]}

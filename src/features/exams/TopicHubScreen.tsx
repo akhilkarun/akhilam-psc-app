@@ -80,7 +80,7 @@ export function TopicHubScreen({ topicId }: { topicId: string }) {
           <View style={{ gap: 10 }}>
             <Pressable
               style={[styles.hubRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              onPress={() => router.push('/J1' as Href)}
+              onPress={() => router.push({ pathname: '/J1', params: { topicId: topic.id } } as Href)}
             >
               <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>
                 Read Bilingual Study Notes ({topic.counts.notes})
@@ -90,7 +90,7 @@ export function TopicHubScreen({ topicId }: { topicId: string }) {
 
             <Pressable
               style={[styles.hubRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              onPress={() => router.push('/J1' as Href)}
+              onPress={() => router.push('/classes/audiobooks' as Href)}
             >
               <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>
                 Listen Audio Summary ({topic.counts.audio_tracks})

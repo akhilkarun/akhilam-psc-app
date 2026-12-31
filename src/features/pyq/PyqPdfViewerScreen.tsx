@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Bookmark, Download, FileText, Share2 } from 'lucide-react-native';
 import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateViews';
@@ -7,6 +7,7 @@ import { Card, PrimaryButton } from '../../components/ui/AppPrimitives';
 import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
+import { openPdfInApp } from '../pdf/pdfViewerNavigation';
 import { workspaceApiService } from '../notes/services/workspaceApiService';
 import { type StudyMaterialDetail, studyMaterialsApiService } from './services/studyMaterialsApiService';
 
@@ -81,8 +82,20 @@ export function PyqPdfViewerScreen() {
   }
 
   const title =
-    (language === 'ml' ? detail.title_ml || detail.title_en : detail.title_en || detail.title_ml) ?? detail.slug;
-  const rawBody = (language === 'ml' ? detail.body_ml || detail.body_en : detail.body_en || detail.body_ml) ?? '';
+    (language === 'ml'
+      ? detail.title_ml || detail.translations?.ml?.title || detail.title_en || detail.translations?.en?.title
+      : detail.title_en || detail.translations?.en?.title || detail.title_ml || detail.translations?.ml?.title) ??
+    detail.slug;
+  const rawBody =
+    (language === 'ml'
+      ? detail.body_ml ||
+        detail.translations?.ml?.body_html ||
+        detail.body_en ||
+        detail.translations?.en?.body_html
+      : detail.body_en ||
+        detail.translations?.en?.body_html ||
+        detail.body_ml ||
+        detail.translations?.ml?.body_html) ?? '';
   const cleanBody = stripHtml(rawBody);
 
   const handleBookmark = () => {
@@ -162,7 +175,38 @@ export function PyqPdfViewerScreen() {
                 </Text>
               </View>
             </View>
-            <PrimaryButton label="Download / Open PDF" onPress={() => Linking.openURL(file.url)} />
+            <PrimaryButton
+              label="Open PDF in App"
+              onPress={() => {
+                if (file.url) {
+                  openPdfInApp(router, {
+                    url: file.url,
+                    title: file.file_name || file.original_name || title,
+                    fileId: file.id,
+                    materialId: detail.id,
+                    lang: file.lang,
+                    mimeType: file.mime_type || 'application/pdf',
+                  });
+                } else {
+                  void studyMaterialsApiService
+                    .fetchMaterialDownload(detail.id, file.lang)
+                    .then((res) => {
+                      const url = res.download_url ?? res.url ?? res.files?.[0]?.url;
+                      if (url) {
+                        openPdfInApp(router, {
+                          url,
+                          title: file.file_name || file.original_name || title,
+                          fileId: file.id,
+                          materialId: detail.id,
+                          lang: file.lang,
+                          mimeType: file.mime_type || 'application/pdf',
+                        });
+                      }
+                    })
+                    .catch(() => undefined);
+                }
+              }}
+            />
           </Card>
         ))
       ) : null}

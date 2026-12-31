@@ -41,6 +41,21 @@ export type SyllabusSubject = {
   chapters?: SyllabusChapter[];
 };
 
+export type PyqPdfInfo = {
+  available: boolean;
+  file_name?: string | null;
+  file_type?: string | null;
+  size_bytes?: number | null;
+  uploaded_at?: string | null;
+  view_url?: string | null;
+};
+
+export type PyqAnswerKeyInfo = PyqPdfInfo & {
+  verification_status?: 'not_available' | 'uploaded' | 'pending_verification' | 'officially_verified' | string;
+  reference?: string | null;
+  source_url?: string | null;
+};
+
 export type PyqPaperSummary = {
   id: string;
   title_en: string;
@@ -48,9 +63,15 @@ export type PyqPaperSummary = {
   year: number;
   exam_date?: string | null;
   paper_code?: string | null;
+  creation_mode?: 'question_bank' | 'pdf' | 'hybrid' | string;
+  is_official_kpsc?: boolean;
+  duration_minutes?: number | null;
+  instructions?: string | null;
   answer_key_status: string;
   total_questions: number;
   examination?: { id: string; short_code?: string | null; name_en: string; name_ml?: string | null } | null;
+  question_paper?: PyqPdfInfo | null;
+  answer_key?: PyqAnswerKeyInfo | null;
 };
 
 export type ApiQuestion = {
@@ -127,12 +148,35 @@ export const catalogApiService = {
     return res.data.subjects ?? res.data.syllabus?.subjects ?? [];
   },
 
-  async fetchTopicQuestions(topicId: string, page = 1): Promise<ApiQuestion[]> {
+  async fetchTopicQuestionsPage(
+    topicId: string,
+    page = 1,
+    perPage = 20,
+  ): Promise<{
+    items: ApiQuestion[];
+    meta: { current_page: number; last_page: number; total: number };
+  }> {
     const res = await apiRequest<ApiSuccessEnvelope<ApiQuestion[]>>(
       `/api/v1/topics/${topicId}/questions`,
-      { query: { page, per_page: 20 } },
+      { query: { page, per_page: perPage } },
     );
-    return Array.isArray(res.data) ? res.data : [];
+    const items = Array.isArray(res.data) ? res.data : [];
+    const currentPage = Number(res.meta?.current_page ?? res.meta?.pagination?.current_page ?? page);
+    const lastPage = Number(res.meta?.last_page ?? res.meta?.pagination?.last_page ?? currentPage);
+    const total = Number(res.meta?.total ?? res.meta?.pagination?.total ?? items.length);
+    return {
+      items,
+      meta: {
+        current_page: Number.isFinite(currentPage) && currentPage >= 1 ? currentPage : page,
+        last_page: Number.isFinite(lastPage) && lastPage >= 1 ? lastPage : currentPage,
+        total: Number.isFinite(total) && total >= items.length ? total : items.length,
+      },
+    };
+  },
+
+  async fetchTopicQuestions(topicId: string, page = 1): Promise<ApiQuestion[]> {
+    const result = await catalogApiService.fetchTopicQuestionsPage(topicId, page, 20);
+    return result.items;
   },
 
   async fetchExamQuestions(examId: string, page = 1): Promise<ApiQuestion[]> {

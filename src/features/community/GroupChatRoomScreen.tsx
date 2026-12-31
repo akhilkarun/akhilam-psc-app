@@ -21,6 +21,7 @@ import { reverbClient } from '../../services/reverbClient';
 import { useNotificationStore } from '../../stores/notificationStore';
 import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
+import { isPdfAttachment, openPdfInApp } from '../pdf/pdfViewerNavigation';
 import { type CommunityMessageItem, communityApiService } from './services/communityApiService';
 
 const QUICK_REACTIONS = ['👍', '❤️', '🔥', '👏'] as const;
@@ -265,7 +266,21 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
                   </Text>
                 ) : null}
                 {item.attachments.map((att) => (
-                  <Pressable key={att.id} onPress={() => Linking.openURL(att.url)}>
+                  <Pressable
+                    key={att.id}
+                    onPress={() => {
+                      if (isPdfAttachment(att.original_name, att.mime, att.url)) {
+                        openPdfInApp(router, {
+                          url: att.url,
+                          title: att.original_name,
+                          fileId: att.id,
+                          mimeType: att.mime,
+                        });
+                      } else {
+                        void Linking.openURL(att.url).catch(() => undefined);
+                      }
+                    }}
+                  >
                     <Text style={{ color: item.is_mine ? '#FCD34D' : colors.cobalt, fontSize: 11, fontWeight: '700', marginTop: 4 }}>
                       📎 {att.original_name}
                     </Text>
@@ -453,7 +468,20 @@ export function GroupChatRoomScreen({ communityId }: { communityId: string }) {
               contentContainerStyle={{ gap: 8 }}
               ListEmptyComponent={<EmptyState title="No media" description="Shared files in this group appear here." />}
               renderItem={({ item }) => (
-                <Pressable onPress={() => Linking.openURL(item.url)}>
+                <Pressable
+                  onPress={() => {
+                    if (mediaTab === 'pdfs' || isPdfAttachment(item.original_name, null, item.url)) {
+                      setMediaOpen(false);
+                      openPdfInApp(router, {
+                        url: item.url,
+                        title: item.original_name,
+                        fileId: item.id,
+                      });
+                    } else {
+                      void Linking.openURL(item.url).catch(() => undefined);
+                    }
+                  }}
+                >
                   <Card style={{ gap: 2 }}>
                     <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>{item.original_name}</Text>
                     <Text style={{ color: colors.secondary, fontSize: 11 }}>Shared by {item.author_name ?? 'Member'}</Text>

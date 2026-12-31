@@ -1,0 +1,21 @@
+appId: com.akhilam.psc
+name: Topic Learning Pagination & Summary Flow
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: "Practice"
+    optional: true
+- tapOn:
+    text: "Topic Learning|Question Bank"
+    optional: true
+- assertVisible:
+    text: ".*Q 1/.*"
+- tapOn:
+    text: "Next"
+- assertVisible:
+    text: ".*Q 2/.*"
+- tapOn:
+    text: "Previous"
+- assertVisible:
+    text: ".*Q 1/.*"

@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKHILAM PSC — Community & Peer Learning Mobile UI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & Noto Sans Malayalam -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#17105F',
+              teal: '#109CB0',
+              cyan: '#08B9C6',
+              orange: '#FF8200',
+              canvas: '#F4F7FB',
+              muted: '#EEF3F8',
+              border: '#DCE3EC',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Malayalam', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Noto Sans Malayalam', 'sans-serif'],
+            ml: ['Noto Sans Malayalam', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', 'Noto Sans Malayalam', sans-serif;
+      background: radial-gradient(circle at top left, #e0f2fe 0%, #f1f5f9 45%, #ede9fe 100%);
+      min-height: 100vh;
+    }
+    .ml-text { line-height: 1.58; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .phone-frame {
+      width: 393px;
+      height: 852px;
+      max-width: 100%;
+      border-radius: 44px;
+      box-shadow:
+        0 30px 70px -15px rgba(23, 16, 95, 0.28),
+        0 0 0 10px #0f172a,
+        0 0 0 12px #334155;
+      overflow: hidden;
+      position: relative;
+      background: #F4F7FB;
+    }
+    @media (max-width: 440px) {
+      body { background: #F4F7FB; padding: 0; }
+      .phone-frame {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+    .sheet-enter {
+      animation: slideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(255, 130, 0, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(255, 130, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 130, 0, 0); }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="flex flex-col lg:flex-row items-center justify-center gap-8 p-4 lg:p-8">
+
+  <!-- Desktop Side Navigator (Hidden on narrow mobile) -->
+  <aside class="hidden lg:flex flex-col w-72 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-3xl p-5 shadow-xl">
+    <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-navy to-brand-teal flex items-center justify-center text-white font-display font-extrabold text-lg shadow-md">A</div>
+      <div>
+        <h1 class="font-display font-extrabold text-brand-navy text-base leading-tight">AKHILAM PSC</h1>
+        <p class="text-[11px] font-semibold text-brand-teal">Community Module • 393×852</p>
+      </div>
+    </div>
+
+    <div class="mt-4 space-y-1.5">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2">Separate Community Screens</p>
+      <button onclick="switchScreen('hub')" data-side="hub" class="side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition bg-brand-navy text-white">
+        <span>MOB-068 • Community Hub</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/20">Groups</span>
+      </button>
+      <button onclick="switchScreen('doubts')" data-side="doubts" class="side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition text-slate-700 hover:bg-slate-100">
+        <span>MOB-069 • Doubt Forum</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 text-brand-teal">Q&A</span>
+      </button>
+      <button onclick="switchScreen('detail')" data-side="detail" class="side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition text-slate-700 hover:bg-slate-100">
+        <span>MOB-069B • Thread Detail</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Replies</span>
+      </button>
+      <button onclick="switchScreen('battles')" data-side="battles" class="side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition text-slate-700 hover:bg-slate-100">
+        <span>MOB-070 • Quiz Battles</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-orange-50 text-brand-orange">1v1</span>
+      </button>
+      <button onclick="switchScreen('liveBattle')" data-side="liveBattle" class="side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition text-slate-700 hover:bg-slate-100">
+        <span>MOB-070B • Live Battle</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-600">Arena</span>
+      </button>
+      <button onclick="switchScreen('contributors')" data-side="contributors" class="side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition text-slate-700 hover:bg-slate-100">
+        <span>MOB-070C • Top Helpers</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600">Rank</span>
+      </button>
+    </div>
+
+    <div class="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-semibold text-slate-600">UI Language</span>
+        <button onclick="toggleLang()" id="side-lang-btn" class="px-3 py-1 rounded-full text-xs font-bold bg-brand-muted text-brand-navy border border-brand-border hover:border-brand-teal transition">
+          മലയാളം / EN
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        <button onclick="openSheet('askDoubt')" class="flex-1 text-[11px] font-bold py-2 px-2 rounded-xl bg-teal-50 text-brand-teal border border-teal-200 hover:bg-teal-100 transition">+ Ask Doubt</button>
+        <button onclick="openSheet('report')" class="flex-1 text-[11px] font-bold py-2 px-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 transition">Moderation</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 393 x 852 Mobile Portrait Frame -->
+  <main class="phone-frame flex flex-col">
+
+    <!-- Status Bar (iOS Safe Area) -->
+    <div id="status-bar" class="h-[46px] px-6 flex items-center justify-between shrink-0 z-20 transition-colors bg-brand-navy text-white">
+      <span class="text-[13px] font-semibold tabular-nums">9:41</span>
+      <div class="w-[100px] h-[26px] bg-black rounded-full"></div>
+      <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21L15.6 16.2C14.6 15.45 13.35 15 12 15C10.65 15 9.4 15.45 8.4 16.2L12 21ZM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9C5.5 7.12 8.62 6 12 6C15.38 6 18.5 7.12 21 9L22.8 6.6C19.79 4.34 16.05 3 12 3ZM12 9C9.3 9 6.81 9.89 4.8 11.4L6.6 13.8C8.1 12.67 9.97 12 12 12C14.03 12 15.9 12.67 17.4 13.8L19.2 11.4C17.19 9.89 14.7 9 12 9Z"/></svg>
+        <div class="w-5 h-2.5 border border-current rounded-[3px] p-[1px] flex items-center">
+          <div class="h-full w-[82%] bg-current rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen Content Container -->
+    <div id="screen-viewport" class="flex-1 overflow-y-auto no-scrollbar relative bg-brand-canvas">
+      <!-- Dynamic screens render here -->
+    </div>
+
+    <!-- Persistent Bottom Navigation (Hidden inside Live Battle Arena) -->
+    <nav id="bottom-nav" class="h-[74px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 pt-1.5 pb-4 flex items-center justify-around shrink-0 z-20">
+      <button onclick="switchScreen('hub')" data-nav="hub" class="nav-btn flex flex-col items-center gap-0.5 text-brand-navy">
+        <span class="nav-pill px-3.5 py-1 rounded-full bg-indigo-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        <span class="text-[10px] font-bold" data-i18n="navHub">Groups</span>
+      </button>
+
+      <button onclick="switchScreen('doubts')" data-nav="doubts" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400">
+        <span class="nav-pill px-3.5 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+        </span>
+        <span class="text-[10px] font-semibold" data-i18n="navDoubts">Doubts</span>
+      </button>
+
+      <button onclick="openSheet('askDoubt')" class="flex flex-col items-center -mt-5">
+        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-orange to-amber-500 text-white shadow-lg shadow-orange-500/30 flex items-center justify-center border-2 border-white">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        </span>
+        <span class="text-[9px] font-bold text-brand-orange mt-0.5" data-i18n="navAsk">Ask</span>
+      </button>
+
+      <button onclick="switchScreen('battles')" data-nav="battles" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400">
+        <span class="nav-pill px-3.5 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </span>
+        <span class="text-[10px] font-semibold" data-i18n="navBattles">Battles</span>
+      </button>
+
+      <button onclick="switchScreen('contributors')" data-nav="contributors" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400">
+        <span class="nav-pill px-3.5 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+        </span>
+        <span class="text-[10px] font-semibold" data-i18n="navRank">Top</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Sheet Overlay Container -->
+    <div id="sheet-overlay" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] z-40 flex items-end" onclick="if(event.target===this) closeSheet()">
+      <div id="sheet-content" class="w-full bg-white rounded-t-[28px] p-5 pb-8 sheet-enter shadow-2xl max-h-[82%] overflow-y-auto no-scrollbar"></div>
+    </div>
+
+    <!-- Non-blocking Toast Banner -->
+    <div id="toast" class="hidden absolute top-[58px] left-4 right-4 z-50 bg-brand-navy text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 fade-in">
+      <span class="w-5 h-5 rounded-full bg-brand-teal flex items-center justify-center text-[11px] shrink-0">✓</span>
+      <span id="toast-msg">Saved</span>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE & BILINGUAL CONTENT
+    // =========================================================================
+    const state = {
+      screen: 'hub',
+      lang: 'ml', // 'ml' | 'en'
+      activeGroupFilter: 'all',
+      activeDoubtFilter: 'all',
+      joinedGroups: new Set(['g1', 'g2']),
+      upvotedDoubts: new Set(['d1']),
+      battleScoreYou: 3,
+      battleScoreOpp: 2,
+      battleQIndex: 0,
+      battleAnswered: false,
+      battleTimer: 12
+    };
+
+    let battleInterval = null;
+
+    const i18n = {
+      ml: {
+        navHub: 'ഗ്രൂപ്പുകൾ', navDoubts: 'സംശയങ്ങൾ', navAsk: 'ചോദിക്കാം', navBattles: 'ബാറ്റിൽ', navRank: 'ടോപ്പ്',
+        hubTitle: 'കമ്മ്യൂണിറ്റി • Study Hub',
+        hubSub: '42,800+ ഉദ്യോഗാർത്ഥികൾ സജീവമാണ്',
+        searchPlaceholder: 'ഗ്രൂപ്പ് അല്ലെങ്കിൽ വിഷയം തിരയുക...',
+        joined: 'ചേർന്നു', join: 'ചേരുക',
+        doubtsTitle: 'സംശയനിവാരണ ഫോറം',
+        battlesTitle: '1v1 ക്വിസ് ബാറ്റിൽ',
+        topTitle: 'ടോപ്പ് ഹെൽപ്പേഴ്സ്',
+      },
+      en: {
+        navHub: 'Groups', navDoubts: 'Doubts', navAsk: 'Ask', navBattles: 'Battles', navRank: 'Top',
+        hubTitle: 'Community • Study Hub',
+        hubSub: '42,800+ aspirants active today',
+        searchPlaceholder: 'Search study groups or topics...',
+        joined: 'Joined', join: 'Join',
+        doubtsTitle: 'Doubt Clearing Forum',
+        battlesTitle: '1v1 Quiz Battles',
+        topTitle: 'Top Contributors',
+      }
+    };
+
+    const groups = [
+      { id: 'g1', cat: 'psc', badge: 'LDC 2026', nameMl: 'LDC മിഷൻ 2026 — തിരുവനന്തപുരം', nameEn: 'LDC Mission 2026 — Trivandrum', members: '12.4k', active: 342, color: 'from-brand-navy to-indigo-700', tag: 'Official' },
+      { id: 'g2', cat: 'psc', badge: 'DEGREE', nameMl: 'സെക്രട്ടറിയേറ്റ് അസിസ്റ്റന്റ് പ്രാക്ടീസ്', nameEn: 'Secretariat Assistant Prep Circle', members: '8.9k', active: 218, color: 'from-brand-teal to-cyan-600', tag: 'SME Led' },
+      { id: 'g3', cat: 'subject', badge: 'POLITY', nameMl: 'ഇന്ത്യൻ ഭരണഘടന & ആർട്ടിക്കിളുകൾ', nameEn: 'Indian Polity & Amendments', members: '6.2k', active: 149, color: 'from-emerald-600 to-teal-600', tag: 'Topic' },
+      { id: 'g4', cat: 'ssc', badge: 'SSC / RRB', nameMl: 'RRB NTPC & SSC CGL കേരളം', nameEn: 'RRB NTPC & SSC CGL Kerala', members: '4.7k', active: 96, color: 'from-orange-500 to-amber-500', tag: 'Multi-Exam' },
+      { id: 'g5', cat: 'subject', badge: 'SCERT', nameMl: 'SCERT ക്ലാസ് 5–10 റിവിഷൻ', nameEn: 'SCERT Class 5–10 Daily Revision', members: '15.1k', active: 405, color: 'from-sky-600 to-blue-700', tag: 'Popular' }
+    ];
+
+    const doubts = [
+      {
+        id: 'd1',
+        subject: 'Kerala History',
+        exam: 'LDC 2024',
+        author: 'Anjali Menon',
+        district: 'Ernakulam',
+        time: '12m ago',
+        qMl: 'വൈക്കം സത്യാഗ്രഹം ആരംഭിച്ച വർഷവും തിരുവിതാംകൂർ ഭരണാധികാരിയും തമ്മിൽ ഏതാണ് ശരി?',
+        qEn: 'Which combination of starting year and Travancore ruler is correct for the Vaikom Satyagraha?',
+        snippet: '1924 മാർച്ച് 30 — ശ്രീമൂലം തിരുനാൾ മഹാരാജാവിന്റെ ഭരണകാലത്താണ് ആരംഭിച്ചത്.',
+        replies: 8,
+        upvotes: 42,
+        verified: true
+      },
+      {
+        id: 'd2',
+        subject: 'Indian Polity',
+        exam: 'Degree Prelims',
+        author: 'Rahul Krishnan',
+        district: 'Kozhikode',
+        time: '34m ago',
+        qMl: 'അടിയന്തരാവസ്ഥയിൽ (Art 352) സസ്പെൻഡ് ചെയ്യാൻ കഴിയാത്ത മൗലികാവകാശങ്ങൾ ഏതെല്ലാം?',
+        qEn: 'Which Fundamental Rights cannot be suspended during a National Emergency (Art. 352)?',
+        snippet: 'Article 20 & Article 21 — 44-ാം ഭരണഘടനാ ഭേദഗതി (1978) പ്രകാരം.',
+        replies: 14,
+        upvotes: 67,
+        verified: true
+      },
+      {
+        id: 'd3',
+        subject: 'General Science',
+        exam: 'LGS',
+        author: 'Fathima N.',
+        district: 'Malappuram',
+        time: '1h ago',
+        qMl: 'വിറ്റാമിൻ B12 ൽ അടങ്ങിയിരിക്കുന്ന ലോഹം ഏതാണ്? പെട്ടെന്ന് ഓർക്കാനുള്ള ഒരു കോഡ് പറയൂ.',
+        qEn: 'Which metal is present in Vitamin B12? Share a quick memory trick.',
+        snippet: 'Cobalt (Co) — B12ന്റെ ശാസ്ത്രീയ നാമം സയനോകോബാലമിൻ (Cyanocobalamin).',
+        replies: 5,
+        upvotes: 23,
+        verified: false
+      }
+    ];
+
+    const battleQuestions = [
+      {
+        qMl: 'കേരളത്തിലെ ഏറ്റവും വലിയ ശുദ്ധജല തടാകം ഏത്?',
+        qEn: 'Which is the largest freshwater lake in Kerala?',
+        options: ['വേമ്പനാട് / Vembanad', 'ശാസ്താംകോട്ട / Sasthamkotta', 'പൂക്കോട് / Pookode', 'വെള്ളായണി / Vellayani'],
+        correct: 1
+      },
+      {
+        qMl: 'ഇന്ത്യൻ ഭരണഘടനയുടെ ആത്മാവ് എന്ന് അംബേദ്കർ വിശേഷിപ്പിച്ച ആർട്ടിക്കിൾ?',
+        qEn: 'Which Article did Dr. B.R. Ambedkar call the "Heart and Soul" of the Constitution?',
+        options: ['Article 14', 'Article 19', 'Article 21', 'Article 32'],
+        correct: 3
+      }
+    ];
+
+    // =========================================================================
+    // RENDERERS
+    // =========================================================================
+    function renderScreen() {
+      const vp = document.getElementById('screen-viewport');
+      const sb = document.getElementById('status-bar');
+      const nav = document.getElementById('bottom-nav');
+
+      // Stop battle timer when leaving live battle
+      if (state.screen !== 'liveBattle' && battleInterval) {
+        clearInterval(battleInterval);
+        battleInterval = null;
+      }
+
+      // Status bar & bottom nav visibility per screen
+      if (state.screen === 'liveBattle') {
+        sb.className = 'h-[46px] px-6 flex items-center justify-between shrink-0 z-20 transition-colors bg-[#0F0A3C] text-white';
+        nav.classList.add('hidden');
+      } else {
+        sb.className = 'h-[46px] px-6 flex items-center justify-between shrink-0 z-20 transition-colors bg-brand-navy text-white';
+        nav.classList.remove('hidden');
+      }
+
+      // Update i18n nav labels
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = i18n[state.lang][key];
+      });
+
+      // Sync active nav buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === state.screen ||
+          (state.screen === 'detail' && btn.getAttribute('data-nav') === 'doubts');
+        btn.classList.toggle('text-brand-navy', active);
+        btn.classList.toggle('text-slate-400', !active);
+        const pill = btn.querySelector('.nav-pill');
+        if (pill) pill.classList.toggle('bg-indigo-50', active);
+      });
+
+      document.querySelectorAll('.side-btn').forEach(btn => {
+        const active = btn.getAttribute('data-side') === state.screen;
+        btn.className = active
+          ? 'side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition bg-brand-navy text-white shadow-sm'
+          : 'side-btn w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between transition text-slate-700 hover:bg-slate-100';
+      });
+
+      if (state.screen === 'hub') vp.innerHTML = renderHub();
+      else if (state.screen === 'doubts') vp.innerHTML = renderDoubts();
+      else if (state.screen === 'detail') vp.innerHTML = renderThreadDetail();
+      else if (state.screen === 'battles') vp.innerHTML = renderBattles();
+      else if (state.screen === 'liveBattle') { vp.innerHTML = renderLiveBattle(); startBattleTimer(); }
+      else if (state.screen === 'contributors') vp.innerHTML = renderContributors();
+
+      vp.scrollTop = 0;
+    }
+
+    function headerBar(title, subtitle, showBack = false, backTo = 'hub') {
+      return `
+        <header class="bg-brand-navy text-white px-4 pt-2 pb-4 rounded-b-[24px] shadow-md sticky top-0 z-10">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${showBack ? `
+                <button onclick="switchScreen('${backTo}')" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>` : `
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-teal to-brand-cyan flex items-center justify-center font-display font-extrabold text-sm shadow">A</div>
+              `}
+              <div class="min-w-0">
+                <h2 class="font-display font-bold text-[16px] leading-tight truncate ml-text">${title}</h2>
+                <p class="text-[11px] text-white/75 truncate">${subtitle}</p>
+              </div>
+            </div>
+            <button onclick="toggleLang()" class="px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold tracking-wide shrink-0 border border-white/15">
+              ${state.lang === 'ml' ? 'മലയാളം' : 'EN'} ⇄
+            </button>
+          </div>
+        </header>
+      `;
+    }
+
+    // ---- SCREEN 1: MOB-068 Community Hub & Study Groups ----
+    function renderHub() {
+      const t = i18n[state.lang];
+      const filtered = state.activeGroupFilter === 'all'
+        ? groups
+        : groups.filter(g => g.cat === state.activeGroupFilter);
+
+      return `
+        <div class="fade-in pb-6">
+          ${headerBar(t.hubTitle, t.hubSub)}
+
+          <div class="px-4 -mt-3 space-y-4">
+            <!-- Search Bar -->
+            <div class="bg-white rounded-2xl shadow-sm border border-brand-border flex items-center px-3.5 h-11 gap-2">
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" placeholder="${t.searchPlaceholder}" class="w-full text-[13px] outline-none bg-transparent text-slate-700" />
+            </div>
+
+            <!-- Live Quiz Battle Hero Banner -->
+            <button onclick="switchScreen('battles')" class="w-full text-left bg-gradient-to-r from-brand-navy via-[#241B82] to-brand-teal rounded-2xl p-4 text-white shadow-lg relative overflow-hidden">
+              <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-brand-orange/25 rounded-full blur-xl"></div>
+              <div class="flex items-center justify-between gap-3 relative z-10">
+                <div>
+                  <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-orange text-white mb-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> Live Now • 1v1
+                  </span>
+                  <h3 class="font-display font-bold text-[15px] leading-snug ml-text">${state.lang === 'ml' ? 'ക്വിസ് ബാറ്റിലിൽ മത്സരിക്കൂ!' : 'Challenge Peers in Quiz Battle!'}</h3>
+                  <p class="text-[11px] text-white/80 mt-0.5">${state.lang === 'ml' ? '1,240 പേർ ഇപ്പോൾ കളിക്കുന്നു' : '1,240 aspirants playing right now'}</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-brand-orange text-white flex items-center justify-center shadow-lg pulse-ring shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+              </div>
+            </button>
+
+            <!-- Quick Community Shortcuts -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button onclick="switchScreen('doubts')" class="bg-white rounded-2xl p-3 border border-brand-border shadow-sm text-center hover:border-brand-teal transition">
+                <div class="w-9 h-9 mx-auto rounded-xl bg-teal-50 text-brand-teal flex items-center justify-center mb-1.5">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+                </div>
+                <p class="text-[11px] font-bold text-slate-800">${state.lang === 'ml' ? 'സംശയങ്ങൾ' : 'Doubts'}</p>
+                <p class="text-[10px] text-slate-400">24 new</p>
+              </button>
+              <button onclick="switchScreen('battles')" class="bg-white rounded-2xl p-3 border border-brand-border shadow-sm text-center hover:border-brand-orange transition">
+                <div class="w-9 h-9 mx-auto rounded-xl bg-orange-50 text-brand-orange flex items-center justify-center mb-1.5">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <p class="text-[11px] font-bold text-slate-800">${state.lang === 'ml' ? '1v1 ബാറ്റിൽ' : '1v1 Battle'}</p>
+                <p class="text-[10px] text-slate-400">Instant</p>
+              </button>
+              <button onclick="switchScreen('contributors')" class="bg-white rounded-2xl p-3 border border-brand-border shadow-sm text-center hover:border-emerald-500 transition">
+                <div class="w-9 h-9 mx-auto rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-1.5">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                </div>
+                <p class="text-[11px] font-bold text-slate-800">${state.lang === 'ml' ? 'ടോപ്പ് 10' : 'Top 10'}</p>
+                <p class="text-[10px] text-slate-400">Helpers</p>
+              </button>
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              ${[['all', 'All Groups'], ['psc', 'Kerala PSC'], ['subject', 'Subjects'], ['ssc', 'SSC / RRB']].map(([id, label]) => `
+                <button onclick="state.activeGroupFilter='${id}'; renderScreen()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${state.activeGroupFilter === id ? 'bg-brand-navy text-white border-brand-navy' : 'bg-white text-slate-600 border-brand-border'}">
+                  ${label}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Study Group Cards -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-sm text-slate-800">${state.lang === 'ml' ? 'പ്രധാന സ്റ്റഡി ഗ്രൂപ്പുകൾ' : 'Featured Study Groups'}</h3>
+                <span class="text-[11px] font-semibold text-brand-teal">${filtered.length} groups</span>
+              </div>
+
+              ${filtered.map(g => {
+                const isJoined = state.joinedGroups.has(g.id);
+                return `
+                  <article class="bg-white rounded-2xl p-3.5 border border-brand-border shadow-sm flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${g.color} text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                      <span class="text-[9px] font-extrabold tracking-tight leading-none">${g.badge}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-1.5 mb-0.5">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-muted text-brand-navy">${g.tag}</span>
+                        <span class="text-[10px] font-semibold text-emerald-600 flex items-center gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${g.active} online
+                        </span>
+                      </div>
+                      <h4 class="font-semibold text-[13px] text-slate-900 truncate ml-text">${state.lang === 'ml' ? g.nameMl : g.nameEn}</h4>
+                      <p class="text-[11px] text-slate-500">${g.members} members</p>
+                    </div>
+                    <button onclick="toggleGroup('${g.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 transition ${isJoined ? 'bg-teal-50 text-brand-teal border border-teal-200' : 'bg-brand-navy text-white'}">
+                      ${isJoined ? '✓ ' + t.joined : '+ ' + t.join}
+                    </button>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- SCREEN 2: MOB-069 Doubt Clearing Forum ----
+    function renderDoubts() {
+      const t = i18n[state.lang];
+      return `
+        <div class="fade-in pb-6">
+          ${headerBar(t.doubtsTitle, state.lang === 'ml' ? 'വിദഗ്ധർ സാക്ഷ്യപ്പെടുത്തിയ ഉത്തരങ്ങൾ' : 'Peer & SME-verified answers')}
+
+          <div class="px-4 -mt-3 space-y-3">
+            <!-- Filter Row -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pt-1">
+              ${[['all', 'All'], ['verified', 'SME Verified'], ['polity', 'Polity'], ['history', 'History'], ['science', 'Science']].map(([id, label]) => `
+                <button onclick="state.activeDoubtFilter='${id}'; renderScreen()" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border shadow-sm ${state.activeDoubtFilter === id ? 'bg-brand-teal text-white border-brand-teal' : 'bg-white text-slate-600 border-brand-border'}">
+                  ${label}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Doubt Cards -->
+            ${doubts.map(d => {
+              const upvoted = state.upvotedDoubts.has(d.id);
+              return `
+                <article class="bg-white rounded-2xl p-4 border border-brand-border shadow-sm space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="w-8 h-8 rounded-full bg-indigo-100 text-brand-navy font-bold text-xs flex items-center justify-center shrink-0">${d.author[0]}</div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 truncate">${d.author} <span class="font-normal text-slate-400">• ${d.district}</span></p>
+                        <p class="text-[10px] text-slate-400">${d.subject} • ${d.exam} • ${d.time}</p>
+                      </div>
+                    </div>
+                    <button onclick="openSheet('report')" class="w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-100 flex items-center justify-center" aria-label="More options">
+                      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                    </button>
+                  </div>
+
+                  <button onclick="switchScreen('detail')" class="text-left block w-full">
+                    <p class="text-[13.5px] font-semibold text-slate-900 ml-text leading-relaxed">${state.lang === 'ml' ? d.qMl : d.qEn}</p>
+                  </button>
+
+                  <div class="rounded-xl p-2.5 border ${d.verified ? 'bg-teal-50/70 border-teal-200' : 'bg-brand-muted border-brand-border'}">
+                    <div class="flex items-center gap-1.5 mb-1">
+                      ${d.verified ? `
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold text-brand-teal">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                          Verified SME Answer
+                        </span>
+                      ` : `<span class="text-[10px] font-bold text-slate-500">Top Community Reply</span>`}
+                    </div>
+                    <p class="text-xs text-slate-700 ml-text">${d.snippet}</p>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                    <div class="flex items-center gap-3">
+                      <button onclick="toggleUpvote('${d.id}')" class="flex items-center gap-1 text-xs font-bold ${upvoted ? 'text-brand-teal' : 'text-slate-500'}">
+                        <svg class="w-4 h-4" fill="${upvoted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                        ${d.upvotes + (upvoted ? 1 : 0)}
+                      </button>
+                      <button onclick="switchScreen('detail')" class="flex items-center gap-1 text-xs font-semibold text-slate-500">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                        ${d.replies} replies
+                      </button>
+                    </div>
+                    <button onclick="showToast('Saved to Revision Bookmarks')" class="text-xs font-semibold text-slate-400 hover:text-brand-navy">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                    </button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- SCREEN 3: MOB-069B Doubt Thread Detail ----
+    function renderThreadDetail() {
+      const d = doubts[0];
+      return `
+        <div class="fade-in pb-6">
+          ${headerBar('Doubt Thread', 'Kerala History • LDC 2024', true, 'doubts')}
+          <div class="p-4 space-y-3">
+            <div class="bg-white rounded-2xl p-4 border border-brand-border shadow-sm">
+              <div class="flex items-center gap-2 mb-2.5">
+                <div class="w-9 h-9 rounded-full bg-indigo-100 text-brand-navy font-bold text-sm flex items-center justify-center">A</div>
+                <div>
+                  <p class="text-xs font-bold text-slate-900">${d.author} • <span class="text-brand-teal">${d.district}</span></p>
+                  <p class="text-[10px] text-slate-400">Posted ${d.time}</p>
+                </div>
+              </div>
+              <p class="text-sm font-semibold text-slate-900 ml-text leading-relaxed">${state.lang === 'ml' ? d.qMl : d.qEn}</p>
+              <div class="mt-3 flex gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-brand-muted text-[10px] font-bold text-brand-navy">Kerala Renaissance</span>
+                <span class="px-2.5 py-1 rounded-full bg-orange-50 text-[10px] font-bold text-brand-orange">High Yield PYQ</span>
+              </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-teal-50 to-cyan-50/60 rounded-2xl p-4 border border-teal-200 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-teal">
+                  <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                  SME Verified • Dr. Arun Kumar
+                </span>
+                <span class="text-[10px] font-semibold text-teal-700 bg-white px-2 py-0.5 rounded-full">SCERT Ch. 4</span>
+              </div>
+              <p class="text-[13px] text-slate-800 ml-text leading-relaxed">
+                വൈക്കം സത്യാഗ്രഹം ആരംഭിച്ചത് <strong>1924 മാർച്ച് 30</strong>-നാണ്. അന്ന് തിരുവിതാംകൂർ ഭരണാധികാരി <strong>ശ്രീമൂലം തിരുനാൾ</strong> ആയിരുന്നു. എന്നാൽ ക്ഷേത്രപ്രവേശന വിളംബരം (1936) പുറപ്പെടുവിച്ചത് ശ്രീ ചിത്തിര തിരുനാൾ ആയിരുന്നു — ഈ രണ്ടും പരീക്ഷയിൽ തെറ്റിക്കാറുണ്ട്.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3.5 border border-brand-border shadow-sm">
+              <div class="flex items-center gap-2 mb-1">
+                <div class="w-6 h-6 rounded-full bg-orange-100 text-brand-orange font-bold text-[10px] flex items-center justify-center">S</div>
+                <span class="text-xs font-bold text-slate-800">Sreelakshmi R.</span>
+                <span class="text-[10px] text-slate-400">• 8m ago</span>
+              </div>
+              <p class="text-xs text-slate-600 ml-text">വളരെ നന്ദി! റാണി സേതു ലക്ഷ്മിഭായിയുടെ കാലത്താണ് (1925) സത്യാഗ്രഹം അവസാനിച്ചത് എന്നതും ഓർക്കാം.</p>
+            </div>
+
+            <!-- Inline Reply Composer -->
+            <div class="bg-white rounded-2xl p-2 border border-brand-border flex items-center gap-2 shadow-sm">
+              <input id="reply-input" type="text" placeholder="Write a helpful reply..." class="flex-1 text-xs px-2.5 py-2 outline-none" />
+              <button onclick="showToast('Reply posted to thread!'); document.getElementById('reply-input').value=''" class="px-3.5 py-2 rounded-xl bg-brand-navy text-white text-xs font-bold">Send</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- SCREEN 4: MOB-070 Quiz Battles Lobby ----
+    function renderBattles() {
+      const t = i18n[state.lang];
+      return `
+        <div class="fade-in pb-6">
+          ${headerBar(t.battlesTitle, state.lang === 'ml' ? 'വേഗവും കൃത്യതയും തെളിയിക്കൂ' : 'Real-time 1v1 & group challenges')}
+
+          <div class="px-4 -mt-3 space-y-4">
+            <!-- Battle Arena Card -->
+            <div class="bg-gradient-to-br from-brand-navy to-[#2D1F9C] rounded-3xl p-5 text-white shadow-xl text-center relative overflow-hidden">
+              <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(8,185,198,0.28),transparent_55%)]"></div>
+              <div class="relative z-10">
+                <div class="flex items-center justify-center gap-4 mb-3">
+                  <div class="text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center font-bold">YOU</div>
+                    <p class="text-[10px] mt-1 font-semibold text-cyan-200">Lvl 14</p>
+                  </div>
+                  <span class="font-display font-extrabold text-xl text-brand-orange italic">VS</span>
+                  <div class="text-center">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-white/10 border border-dashed border-white/40 flex items-center justify-center font-bold text-white/70">?</div>
+                    <p class="text-[10px] mt-1 font-semibold text-white/70">Opponent</p>
+                  </div>
+                </div>
+                <h3 class="font-display font-bold text-base">Quick 1v1 Random Match</h3>
+                <p class="text-[11px] text-white/75 mt-1">5 Questions • 15s each • +25 XP reward</p>
+                <button onclick="switchScreen('liveBattle')" class="mt-4 w-full py-3 rounded-2xl bg-brand-orange hover:bg-orange-500 text-white font-display font-bold text-sm shadow-lg shadow-orange-500/30 transition">
+                  Start Battle Now →
+                </button>
+              </div>
+            </div>
+
+            <!-- Subject Battles -->
+            <div>
+              <h3 class="font-display font-bold text-sm text-slate-800 mb-2.5">Choose Battle Topic</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${[
+                  ['Kerala GK', '320 playing', 'bg-teal-50 text-brand-teal border-teal-200'],
+                  ['Indian Polity', '185 playing', 'bg-indigo-50 text-brand-navy border-indigo-200'],
+                  ['Malayalam', '210 playing', 'bg-orange-50 text-brand-orange border-orange-200'],
+                  ['Maths / Mental', '142 playing', 'bg-emerald-50 text-emerald-700 border-emerald-200']
+                ].map(([title, sub, cls]) => `
+                  <button onclick="switchScreen('liveBattle')" class="p-3.5 rounded-2xl border text-left shadow-sm transition active:scale-[0.98] ${cls}">
+                    <p class="font-bold text-[13px]">${title}</p>
+                    <p class="text-[10px] opacity-80 mt-0.5">${sub}</p>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Recent Matches -->
+            <div class="space-y-2">
+              <h3 class="font-display font-bold text-sm text-slate-800">Recent Results</h3>
+              ${[
+                ['Vishnu S. (Kollam)', '4 - 2', 'WIN', 'bg-emerald-50 text-emerald-700'],
+                ['Meera P. (Thrissur)', '3 - 3', 'DRAW', 'bg-amber-50 text-amber-700']
+              ].map(([opp, score, res, badge]) => `
+                <div class="bg-white rounded-2xl p-3 border border-brand-border flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">${opp}</p>
+                    <p class="text-[10px] text-slate-400">Kerala GK • 2h ago</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-display font-extrabold text-sm text-brand-navy tabular-nums">${score}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badge}">${res}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- SCREEN 5: MOB-070B Live Quiz Battle Arena ----
+    function renderLiveBattle() {
+      const q = battleQuestions[state.battleQIndex % battleQuestions.length];
+      return `
+        <div class="min-h-full bg-gradient-to-b from-[#0F0A3C] via-brand-navy to-[#142B6F] text-white p-4 flex flex-col justify-between fade-in">
+          <div>
+            <!-- Top Arena Bar -->
+            <div class="flex items-center justify-between mb-4">
+              <button onclick="switchScreen('battles')" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">✕ Exit</button>
+              <div class="px-3 py-1 rounded-full bg-brand-orange text-xs font-extrabold tabular-nums" id="battle-timer">00:12</div>
+              <span class="text-xs font-bold text-cyan-300">Q ${state.battleQIndex + 1} / 5</span>
+            </div>
+
+            <!-- Dual Scoreboard -->
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="bg-white/10 rounded-2xl p-3 border border-brand-cyan/40">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">You</span>
+                  <span class="font-display font-extrabold text-lg text-brand-cyan tabular-nums">${state.battleScoreYou}</span>
+                </div>
+                <div class="h-1.5 bg-white/15 rounded-full mt-2 overflow-hidden">
+                  <div class="h-full bg-brand-cyan rounded-full" style="width:${Math.min(100, state.battleScoreYou * 20)}%"></div>
+                </div>
+              </div>
+              <div class="bg-white/10 rounded-2xl p-3 border border-white/15">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">Arjun K.</span>
+                  <span class="font-display font-extrabold text-lg text-brand-orange tabular-nums">${state.battleScoreOpp}</span>
+                </div>
+                <div class="h-1.5 bg-white/15 rounded-full mt-2 overflow-hidden">
+                  <div class="h-full bg-brand-orange rounded-full" style="width:${Math.min(100, state.battleScoreOpp * 20)}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white text-slate-900 rounded-3xl p-5 shadow-2xl">
+              <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-brand-teal mb-2">Kerala PSC • Live Battle</span>
+              <p class="text-[16px] font-bold ml-text leading-relaxed mb-4">${state.lang === 'ml' ? q.qMl : q.qEn}</p>
+              <div class="space-y-2.5">
+                ${q.options.map((opt, idx) => `
+                  <button onclick="answerBattle(${idx}, ${q.correct})" class="w-full text-left px-4 py-3.5 rounded-2xl border-2 border-slate-200 hover:border-brand-teal font-semibold text-sm transition active:scale-[0.98]" id="bopt-${idx}">
+                    <span class="inline-block w-6 h-6 rounded-lg bg-brand-muted text-brand-navy text-xs font-bold text-center leading-6 mr-2">${String.fromCharCode(65 + idx)}</span>
+                    ${opt}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <p class="text-center text-[11px] text-white/60 mt-4">Tap an answer quickly for speed bonus points!</p>
+        </div>
+      `;
+    }
+
+    function startBattleTimer() {
+      state.battleTimer = 12;
+      battleInterval = setInterval(() => {
+        const el = document.getElementById('battle-timer');
+        if (!el) return;
+        state.battleTimer = Math.max(0, state.battleTimer - 1);
+        el.textContent = `00:${String(state.battleTimer).padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    function answerBattle(selected, correct) {
+      if (state.battleAnswered) return;
+      state.battleAnswered = true;
+      const btn = document.getElementById(`bopt-${selected}`);
+      const cbtn = document.getElementById(`bopt-${correct}`);
+      if (selected === correct) {
+        btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+        state.battleScoreYou += 1;
+        showToast('Correct! +1 point');
+      } else {
+        btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-800');
+        cbtn.classList.add('border-emerald-500', 'bg-emerald-50');
+        state.battleScoreOpp += 1;
+      }
+      setTimeout(() => {
+        state.battleAnswered = false;
+        state.battleQIndex = (state.battleQIndex + 1) % battleQuestions.length;
+        renderScreen();
+      }, 1100);
+    }
+
+    // ---- SCREEN 6: MOB-070C Top Community Helpers ----
+    function renderContributors() {
+      const t = i18n[state.lang];
+      const leaders = [
+        { rank: 1, name: 'Dr. Arun Kumar', dist: 'Trivandrum', pts: '2,480', badge: 'SME Mentor' },
+        { rank: 2, name: 'Anjali Menon', dist: 'Ernakulam', pts: '1,940', badge: 'Top Helper' },
+        { rank: 3, name: 'Rahul Krishnan', dist: 'Kozhikode', pts: '1,720', badge: 'Battle Pro' },
+        { rank: 4, name: 'Fathima N.', dist: 'Malappuram', pts: '1,490', badge: 'Streak 28d' },
+        { rank: 5, name: 'Vishnu S.', dist: 'Kollam', pts: '1,310', badge: 'Quizzer' }
+      ];
+      return `
+        <div class="fade-in pb-6">
+          ${headerBar(t.topTitle, state.lang === 'ml' ? 'ഈ ആഴ്ചയിലെ മികച്ച പഠന പങ്കാളികൾ' : 'Weekly community leaderboard')}
+          <div class="px-4 -mt-3 space-y-3">
+            <!-- Podium -->
+            <div class="bg-white rounded-3xl p-4 border border-brand-border shadow-sm flex items-end justify-around gap-2 pt-6">
+              ${[leaders[1], leaders[0], leaders[2]].map((p, i) => `
+                <div class="text-center flex-1">
+                  <div class="mx-auto ${i === 1 ? 'w-14 h-14 bg-gradient-to-br from-amber-400 to-brand-orange' : 'w-11 h-11 bg-gradient-to-br from-brand-navy to-brand-teal'} rounded-2xl text-white font-display font-extrabold flex items-center justify-center shadow-md">
+                    ${p.name[0]}
+                  </div>
+                  <p class="text-[11px] font-bold text-slate-800 mt-1.5 truncate">${p.name.split(' ')[0]}</p>
+                  <p class="text-[10px] font-extrabold text-brand-teal tabular-nums">${p.pts} pts</p>
+                  <div class="${i === 1 ? 'h-12 bg-amber-100 text-amber-700' : i === 0 ? 'h-8 bg-slate-100 text-slate-600' : 'h-6 bg-orange-50 text-orange-700'} rounded-t-xl mt-2 flex items-center justify-center font-display font-extrabold text-xs">
+                    #${p.rank}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- List -->
+            <div class="space-y-2">
+              ${leaders.map(p => `
+                <div class="bg-white rounded-2xl p-3 border border-brand-border flex items-center gap-3">
+                  <span class="w-6 text-center font-display font-extrabold text-sm text-brand-navy tabular-nums">${p.rank}</span>
+                  <div class="w-9 h-9 rounded-full bg-brand-muted text-brand-navy font-bold text-xs flex items-center justify-center">${p.name[0]}</div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs font-bold text-slate-900 truncate">${p.name}</p>
+                    <p class="text-[10px] text-slate-400">${p.dist} • <span class="text-brand-teal font-semibold">${p.badge}</span></p>
+                  </div>
+                  <span class="text-xs font-extrabold text-brand-orange tabular-nums">${p.pts}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INTERACTIONS & BOTTOM SHEETS
+    // =========================================================================
+    function switchScreen(name) {
+      state.screen = name;
+      renderScreen();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'ml' ? 'en' : 'ml';
+      renderScreen();
+    }
+
+    function toggleGroup(id) {
+      if (state.joinedGroups.has(id)) {
+        state.joinedGroups.delete(id);
+        showToast('Left study group');
+      } else {
+        state.joinedGroups.add(id);
+        showToast('Joined study group!');
+      }
+      renderScreen();
+    }
+
+    function toggleUpvote(id) {
+      if (state.upvotedDoubts.has(id)) state.upvotedDoubts.delete(id);
+      else state.upvotedDoubts.add(id);
+      renderScreen();
+    }
+
+    function openSheet(type) {
+      const overlay = document.getElementById('sheet-overlay');
+      const content = document.getElementById('sheet-content');
+      overlay.classList.remove('hidden');
+
+      if (type === 'askDoubt') {
+        content.innerHTML = `
+          <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
+          <h3 class="font-display font-bold text-base text-brand-navy mb-1">Ask a Doubt</h3>
+          <p class="text-xs text-slate-500 mb-3">Post in Malayalam or English for SME & peer replies.</p>
+          <select class="w-full h-10 px-3 rounded-xl border border-brand-border text-xs font-semibold mb-2.5 bg-brand-canvas">
+            <option>Kerala History</option>
+            <option>Indian Polity</option>
+            <option>General Science</option>
+            <option>Maths & Mental Ability</option>
+          </select>
+          <textarea rows="3" placeholder="Type your question here..." class="w-full p-3 rounded-xl border border-brand-border text-xs outline-none focus:border-brand-teal mb-3"></textarea>
+          <button onclick="closeSheet(); showToast('Your doubt has been posted!')" class="w-full py-3 rounded-xl bg-brand-navy text-white font-bold text-sm">Post to Community</button>
+        `;
+      } else {
+        content.innerHTML = `
+          <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4"></div>
+          <h3 class="font-display font-bold text-base text-slate-900 mb-3">Safety & Moderation</h3>
+          <div class="space-y-2">
+            <button onclick="closeSheet(); showToast('Post reported for review')" class="w-full text-left px-4 py-3 rounded-xl bg-rose-50 text-rose-700 font-semibold text-xs">Report incorrect answer or spam</button>
+            <button onclick="closeSheet(); showToast('User muted from your feed')" class="w-full text-left px-4 py-3 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs">Mute this user</button>
+            <button onclick="closeSheet()" class="w-full text-center py-2.5 text-xs font-bold text-slate-500">Cancel</button>
+          </div>
+        `;
+      }
+    }
+
+    function closeSheet() {
+      document.getElementById('sheet-overlay').classList.add('hidden');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // Boot
+    renderScreen();
+  </script>
+</body>
+</html>

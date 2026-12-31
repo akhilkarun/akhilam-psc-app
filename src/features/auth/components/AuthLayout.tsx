@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackButton } from '../../../components/navigation/AppBackButton';
 import { LanguageToggle } from '../../../components/ui/AppPrimitives';
 import { useTranslation } from '../../../i18n';
@@ -86,6 +86,7 @@ export function AuthLayout({
   children: ReactNode;
 }) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { dark, colors, layout, spacing } = useAppTheme();
   const { t } = useTranslation();
   const isWide = width >= layout.sidebarBreakpoint;
@@ -153,6 +154,7 @@ export function AuthLayout({
                     {
                       backgroundColor: cardBg,
                       paddingHorizontal: spacing.xl,
+                      paddingBottom: Math.max(34, insets.bottom + 24),
                     },
                   ]}
                 >

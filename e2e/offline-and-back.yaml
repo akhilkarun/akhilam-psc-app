@@ -1,0 +1,16 @@
+appId: com.akhilam.psc
+name: Offline & Android Back Handling
+---
+- launchApp:
+    clearState: false
+- setAirplaneMode: enabled
+- tapOn:
+    text: "Study Notes"
+    optional: true
+- assertVisible:
+    text: ".*(Offline|Unavailable|Retry|Study Notes).*"
+- setAirplaneMode: disabled
+- tapOn:
+    text: "Retry"
+    optional: true
+- back

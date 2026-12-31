@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { type Href, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ChevronRight,
   Download,
@@ -21,6 +21,8 @@ type FilterTab = 'all' | 'note' | 'revision' | 'audio';
 
 export function StudyNotesLibraryScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ topicId?: string }>();
+  const topicId = typeof params.topicId === 'string' && params.topicId.trim() ? params.topicId.trim() : undefined;
   const { dark, colors, spacing } = useAppTheme();
   const { language } = useTranslation();
   const [filter, setFilter] = useState<FilterTab>('all');
@@ -34,7 +36,7 @@ export function StudyNotesLibraryScreen() {
     setError(null);
     try {
       const [mats, audio] = await Promise.all([
-        studyMaterialsApiService.fetchMaterials(),
+        studyMaterialsApiService.fetchMaterials(topicId ? { topic_id: topicId } : undefined),
         mediaApiService.fetchAudiobooks().catch(() => [] as AudiobookItem[]),
       ]);
       setMaterials(mats);
@@ -44,7 +46,7 @@ export function StudyNotesLibraryScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [topicId]);
 
   useEffect(() => {
     loadMaterials().catch(() => undefined);
@@ -154,7 +156,16 @@ export function StudyNotesLibraryScreen() {
               <Pressable
                 key={item.id}
                 accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/E5', params: { materialId: item.id } } as Href)}
+                onPress={() => {
+                  if (item.type === 'pyq_collection') {
+                    router.push({ pathname: '/E5', params: { materialId: item.id } } as Href);
+                  } else {
+                    router.push({
+                      pathname: `/study-materials/${item.id}`,
+                      params: { type: item.type },
+                    } as Href);
+                  }
+                }}
               >
                 <Card style={styles.itemCard}>
                   <View style={[styles.iconBadge, { backgroundColor: bgTint }]}>
@@ -179,24 +190,37 @@ export function StudyNotesLibraryScreen() {
 
           {showAudio && audiobooks.length > 0 ? (
             <>
-              <SectionTitle style={{ marginTop: 6 }}>Audiobooks & Audio Revision</SectionTitle>
+              <View style={styles.sectionHeaderRow}>
+                <SectionTitle style={{ marginTop: 6 }}>Audiobooks & Audio Revision</SectionTitle>
+                <Pressable accessibilityRole="button" onPress={() => router.push('/classes/audiobooks' as Href)}>
+                  <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>View All →</Text>
+                </Pressable>
+              </View>
               {audiobooks.map((book) => {
                 const title =
                   (language === 'ml' ? book.title_ml || book.title_en : book.title_en || book.title_ml) ?? 'Audiobook';
                 return (
-                  <Card key={book.id} style={styles.itemCard}>
-                    <View style={[styles.iconBadge, { backgroundColor: dark ? '#2E1065' : '#F5F3FF' }]}>
-                      <Headphones size={18} color="#7C3AED" strokeWidth={2.2} />
-                    </View>
-                    <View style={{ flex: 1, gap: 3 }}>
-                      <Text style={{ color: '#7C3AED', fontSize: 10, fontWeight: '800' }}>AUDIOBOOK</Text>
-                      <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
-                      <Text style={{ color: colors.secondary, fontSize: 11 }}>
-                        {book.chapters_count ?? 0} chapters
-                        {book.total_duration_sec ? ` • ${Math.round(book.total_duration_sec / 60)} mins` : ''}
-                      </Text>
-                    </View>
-                  </Card>
+                  <Pressable
+                    key={book.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open audiobook ${title}`}
+                    onPress={() => router.push(`/classes/audiobooks/${book.id}` as Href)}
+                  >
+                    <Card style={styles.itemCard}>
+                      <View style={[styles.iconBadge, { backgroundColor: dark ? '#2E1065' : '#F5F3FF' }]}>
+                        <Headphones size={18} color="#7C3AED" strokeWidth={2.2} />
+                      </View>
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <Text style={{ color: '#7C3AED', fontSize: 10, fontWeight: '800' }}>AUDIOBOOK</Text>
+                        <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
+                        <Text style={{ color: colors.secondary, fontSize: 11 }}>
+                          {book.chapters_count ?? 0} chapters
+                          {book.total_duration_sec ? ` • ${Math.round(book.total_duration_sec / 60)} mins` : ''}
+                        </Text>
+                      </View>
+                      <ChevronRight size={16} color={colors.secondary} />
+                    </Card>
+                  </Pressable>
                 );
               })}
             </>
@@ -237,6 +261,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 14,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
   },
   iconBadge: {
     width: 38,

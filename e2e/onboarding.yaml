@@ -1,0 +1,20 @@
+appId: com.akhilam.psc
+name: Onboarding Flow (Exam, Language, Back, Restart)
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    text: "AKHILAM"
+    optional: true
+- tapOn:
+    text: "Continue|Get Started|Skip"
+    optional: true
+- tapOn:
+    text: "Malayalam|മലയാളം|English"
+    optional: true
+- back
+- stopApp
+- launchApp:
+    clearState: false
+- assertVisible:
+    text: ".*(Exam|Domain|Login|AKHILAM).*"

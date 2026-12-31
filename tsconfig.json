@@ -6,6 +6,9 @@
     "ignoreDeprecations": "6.0"
   },
   "exclude": [
-    "src/__tests__"
+    "src/__tests__",
+    "src/**/__tests__",
+    "jest.setup.ts",
+    "jest.config.js"
   ]
 }

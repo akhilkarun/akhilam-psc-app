@@ -1,0 +1,33 @@
+appId: com.akhilam.psc
+name: Study Note Details, Open PDF, Bookmark, Night Mode & Back
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: "Learn"
+    optional: true
+- tapOn:
+    text: "Study Notes"
+    optional: true
+- tapOn:
+    text: ".*Kerala Renaissance.*"
+- assertVisible: "Attached PDFs & Downloads"
+- tapOn:
+    id: "study-note-bookmark-btn"
+- assertVisible: "Bookmarked"
+- tapOn:
+    text: "Open"
+    index: 0
+- assertVisible:
+    id: "pdf-back-btn"
+- tapOn:
+    id: "pdf-bookmark-page-btn"
+- tapOn:
+    id: "pdf-footer-zoom-btn"
+- tapOn:
+    id: "pdf-footer-night-btn"
+- tapOn:
+    id: "pdf-footer-bookmarks-btn"
+- back
+- back
+- assertVisible: "Attached PDFs & Downloads"

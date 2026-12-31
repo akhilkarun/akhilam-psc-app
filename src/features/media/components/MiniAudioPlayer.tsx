@@ -1,5 +1,5 @@
 import { Pause, Play, SkipBack, SkipForward, X } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAudioPlayerStore } from '../../../stores/audioPlayerStore';
 import { useAppTheme } from '../../../theme';
 
@@ -17,9 +17,11 @@ export function MiniAudioPlayer() {
   const {
     currentTrack,
     isPlaying,
+    isLoading,
     positionSec,
     durationSec,
     playbackRate,
+    error,
     togglePlayPause,
     skipBy,
     setPlaybackRate,
@@ -54,9 +56,10 @@ export function MiniAudioPlayer() {
           <Text numberOfLines={1} style={styles.title}>
             {currentTrack.title_en}
           </Text>
-          <Text numberOfLines={1} style={styles.subtitle}>
-            {formatSec(positionSec)} / {formatSec(durationSec)}
-            {currentTrack.subtitle ? ` · ${currentTrack.subtitle}` : ''}
+          <Text numberOfLines={1} style={error ? styles.errorText : styles.subtitle}>
+            {error
+              ? error
+              : `${formatSec(positionSec)} / ${formatSec(durationSec)}${currentTrack.subtitle ? ` · ${currentTrack.subtitle}` : ''}`}
           </Text>
         </View>
 
@@ -67,8 +70,20 @@ export function MiniAudioPlayer() {
           <Pressable accessibilityRole="button" accessibilityLabel="Rewind 15 seconds" onPress={() => skipBy(-15)} style={styles.iconBtn}>
             <SkipBack size={16} color="#E2E8F0" />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={isPlaying ? 'Pause' : 'Play'} onPress={togglePlayPause} style={styles.playBtn}>
-            {isPlaying ? <Pause size={16} color="#0F172A" /> : <Play size={16} color="#0F172A" />}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+            disabled={isLoading}
+            onPress={togglePlayPause}
+            style={styles.playBtn}
+          >
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#0F172A" />
+            ) : isPlaying ? (
+              <Pause size={16} color="#0F172A" />
+            ) : (
+              <Play size={16} color="#0F172A" />
+            )}
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Forward 15 seconds" onPress={() => skipBy(15)} style={styles.iconBtn}>
             <SkipForward size={16} color="#E2E8F0" />
@@ -118,6 +133,11 @@ const styles = StyleSheet.create({
   subtitle: {
     color: '#94A3B8',
     fontSize: 11,
+  },
+  errorText: {
+    color: '#FCA5A5',
+    fontSize: 11,
+    fontWeight: '600',
   },
   controls: {
     flexDirection: 'row',

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AKHILAM PSC — Premium Onboarding</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#17105F;
+  --navy-2:#251B8C;
+  --teal:#109CB0;
+  --cyan:#08B9C6;
+  --orange:#FF8200;
+  --orange-soft:#FFF4E5;
+  --canvas:#F4F7FB;
+  --surf:#FFFFFF;
+  --tint:#EBF2FF;
+  --teal-tint:#E6F7F9;
+  --bd:#E2E8F0;
+  --ink:#0F172A;
+  --sec:#64748B;
+  --pri:#17105F;
+  --sh-sm:0 2px 8px rgba(15,23,42,.04);
+  --sh-md:0 10px 26px -10px rgba(23,16,95,.14);
+  --sh-lg:0 18px 40px -12px rgba(23,16,95,.28);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font:14px/1.45 Inter,'Noto Sans Malayalam',sans-serif;
+  background:radial-gradient(circle at 20% 20%,#1E1B4B 0%,#0B1120 65%);
+  color:var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+h1,h2,h3,.hd{font-family:'Plus Jakarta Sans','Noto Sans Malayalam',sans-serif}
+
+/* Phone Frame */
+.app{
+  width:393px;height:min(852px,100dvh);
+  background:var(--canvas);
+  border-radius:44px;
+  box-shadow:0 0 0 9px #0F172A,0 0 0 11px #334155,0 32px 80px rgba(0,0,0,.65);
+  display:flex;flex-direction:column;overflow:hidden;position:relative;
+}
+.app::before{
+  content:"";position:absolute;top:-120px;right:-90px;width:280px;height:280px;
+  background:radial-gradient(circle,rgba(8,185,198,.16) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+.app::after{
+  content:"";position:absolute;bottom:60px;left:-100px;width:260px;height:260px;
+  background:radial-gradient(circle,rgba(255,130,0,.09) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+@media(max-width:460px){.app{width:100%;height:100dvh;border-radius:0;box-shadow:none}}
+
+/* Top Bar */
+.top{
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:12px;
+  padding:18px 18px 8px;min-height:58px;
+}
+.ib{
+  width:40px;height:40px;border-radius:14px;
+  border:1px solid rgba(226,232,240,.9);
+  background:rgba(255,255,255,.9);backdrop-filter:blur(8px);
+  color:var(--navy);display:grid;place-items:center;
+  cursor:pointer;flex:none;box-shadow:var(--sh-sm);
+  transition:transform .18s var(--spring),background .2s;
+}
+.ib:active{transform:scale(.92)}
+.ib[disabled]{opacity:.28;cursor:default;box-shadow:none}
+.seg{flex:1;display:flex;gap:3px;align-items:center}
+.seg i{flex:1;height:5px;border-radius:99px;background:#DDE5F0;overflow:hidden;transition:all .3s}
+.seg i b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--cyan));border-radius:99px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.seg i.on b{width:100%}
+.seg i.cur{height:6px;box-shadow:0 0 8px rgba(8,185,198,.45)}
+.skip{
+  font:700 12.5px 'Plus Jakarta Sans',Inter,sans-serif;
+  color:var(--teal);background:rgba(16,156,176,.09);
+  border:0;border-radius:99px;padding:8px 12px;cursor:pointer;
+  transition:background .2s,transform .15s;
+}
+.skip:active{transform:scale(.94)}
+
+/* Body & Step Transitions */
+.body{
+  position:relative;z-index:1;
+  flex:1;overflow-y:auto;padding:8px 20px 24px;scrollbar-width:none;
+}
+.body::-webkit-scrollbar{display:none}
+.step{animation:slideIn .42s cubic-bezier(.16,1,.3,1)}
+.back .step{animation-name:slideInBack}
+@keyframes slideIn{from{opacity:0;transform:translateX(26px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes slideInBack{from{opacity:0;transform:translateX(-26px) scale(.99)}to{opacity:1;transform:none}}
+
+.kicker{
+  display:inline-flex;align-items:center;gap:6px;
+  font:800 10.5px 'Plus Jakarta Sans';letter-spacing:.08em;text-transform:uppercase;
+  color:var(--teal);background:var(--teal-tint);
+  padding:4px 10px;border-radius:99px;margin-bottom:8px;
+}
+h2{font-size:24px;line-height:1.2;color:var(--navy);font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--sec);margin:6px 0 18px;font-size:13.5px;line-height:1.5}
+.ml h2,.ml .sub{line-height:1.55}
+
+/* Frosted Sticky Footer */
+.foot{
+  position:relative;z-index:3;
+  padding:14px 20px 22px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(16px);
+  border-top:1px solid rgba(226,232,240,.85);
+  display:flex;gap:10px;
+}
+.btn{
+  flex:1;min-height:54px;border:0;border-radius:16px;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 60%,#126F94 100%);
+  color:#fff;font:700 15.5px 'Plus Jakarta Sans','Noto Sans Malayalam',sans-serif;
+  cursor:pointer;position:relative;overflow:hidden;
+  box-shadow:0 12px 24px -10px rgba(23,16,95,.65);
+  transition:transform .16s var(--spring),opacity .2s,box-shadow .2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,transparent 55%);
+  pointer-events:none;
+}
+.btn:active{transform:scale(.965)}
+.btn[disabled]{opacity:.45;box-shadow:none;cursor:default}
+.btn.alt{
+  flex:0 0 auto;padding:0 18px;background:var(--surf);
+  color:var(--navy);border:1.5px solid var(--bd);box-shadow:var(--sh-sm);
+}
+.btn.orange{
+  background:linear-gradient(135deg,#FF8200 0%,#FF9E2C 100%);
+  box-shadow:0 12px 24px -10px rgba(255,130,0,.6);
+}
+
+/* Premium Cards */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.list{display:flex;flex-direction:column;gap:11px}
+.row{display:flex;align-items:center;gap:12px}
+.card{
+  position:relative;background:var(--surf);
+  border:1.5px solid rgba(226,232,240,.95);
+  border-radius:18px;padding:14px;text-align:left;
+  cursor:pointer;color:inherit;font:inherit;
+  box-shadow:var(--sh-sm);
+  transition:transform .2s var(--spring),border-color .2s,box-shadow .25s,background .2s;
+}
+.card:hover{border-color:#CBD5E1;box-shadow:var(--sh-md)}
+.card:active{transform:scale(.96)}
+.card.sel{
+  border-color:var(--navy);
+  background:linear-gradient(180deg,#F5F8FF 0%,#EAF1FF 100%);
+  box-shadow:0 10px 22px -12px rgba(23,16,95,.45);
+}
+.card.sel::after{
+  content:"";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--navy)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:center;
+  animation:pop .28s var(--spring);
+  box-shadow:0 3px 8px rgba(16,156,176,.35);
+}
+.card.weak{
+  border-color:var(--orange);
+  background:linear-gradient(180deg,#FFFBF5 0%,#FFF2DE 100%);
+  box-shadow:0 10px 20px -12px rgba(255,130,0,.45);
+}
+.card.weak::after{
+  content:"";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;
+  background:var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 6v4.5M10 13.5h.01' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation:pop .28s var(--spring);
+}
+@keyframes pop{from{transform:scale(0)}}
+.card.dis{opacity:.52;cursor:default;background:#F8FAFC}
+.card b{display:block;font-weight:700;font-size:14px;color:var(--navy);padding-right:22px;line-height:1.3}
+.card small{display:block;color:var(--sec);font-size:11.8px;margin-top:3px;line-height:1.35}
+
+/* Main Category Hero Tiles */
+.cat-card{
+  display:flex;flex-direction:column;justify-content:space-between;
+  min-height:156px;padding:16px;
+}
+.cat-icon{
+  width:52px;height:52px;border-radius:16px;color:#fff;
+  display:grid;place-items:center;font:800 13px 'Plus Jakarta Sans';
+  margin-bottom:14px;box-shadow:0 8px 18px -6px rgba(0,0,0,.35);
+}
+.cat-count{
+  display:inline-block;margin-top:8px;font:700 10.5px 'Plus Jakarta Sans';
+  color:var(--teal);background:var(--teal-tint);padding:3px 8px;border-radius:99px;
+}
+.group-hdr{
+  display:flex;align-items:center;gap:8px;margin:14px 0 8px;
+  font:800 12px 'Plus Jakarta Sans';letter-spacing:.04em;text-transform:uppercase;color:var(--navy);
+}
+.group-hdr:first-child{margin-top:2px}
+.group-dot{width:8px;height:8px;border-radius:99px}
+
+.tag{
+  display:inline-grid;place-items:center;
+  min-width:44px;height:44px;border-radius:14px;
+  color:#fff;font:800 12px 'Plus Jakarta Sans';
+  margin-bottom:10px;padding:0 8px;
+  box-shadow:0 6px 14px -6px rgba(0,0,0,.35);
+}
+
+/* Search & Chips */
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94A3B8;pointer-events:none}
+input.s{
+  width:100%;height:48px;border:1.5px solid var(--bd);border-radius:14px;
+  padding:0 14px 0 42px;background:var(--surf);color:inherit;font:inherit;
+  box-shadow:var(--sh-sm);transition:border-color .2s,box-shadow .2s;
+}
+input.s:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 4px rgba(8,185,198,.16)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:8px 15px;border-radius:99px;
+  border:1.5px solid var(--bd);background:var(--surf);
+  color:var(--navy);font:600 12.5px Inter,sans-serif;cursor:pointer;
+  transition:all .2s var(--spring);box-shadow:var(--sh-sm);
+}
+.chip.on{
+  background:linear-gradient(135deg,var(--navy),var(--navy-2));
+  border-color:var(--navy);color:#fff;
+  box-shadow:0 6px 14px -6px rgba(23,16,95,.55);
+}
+
+/* Hero Card */
+.hero{
+  background:linear-gradient(155deg,#17105F 0%,#231987 52%,#0C7F93 100%);
+  color:#fff;border-radius:26px;padding:24px 20px;text-align:center;
+  position:relative;overflow:hidden;box-shadow:var(--sh-lg);
+}
+.hero h2,.hero .sub{color:#fff}
+.hero .sub{opacity:.88;font-size:13.5px}
+.orb{position:absolute;border-radius:50%;filter:blur(1px);pointer-events:none;animation:fl 6s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.mas-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:10px 0 6px}
+.mas-halo{
+  position:absolute;width:146px;height:146px;border-radius:50%;
+  background:radial-gradient(circle,rgba(8,185,198,.38) 0%,transparent 70%);
+  animation:pulse 3.2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(.95);opacity:.8}50%{transform:scale(1.08);opacity:1}}
+.mas{position:relative;z-index:2;animation:fl 4.2s ease-in-out infinite;filter:drop-shadow(0 12px 18px rgba(0,0,0,.22))}
+.float-badge{
+  position:absolute;z-index:3;
+  background:rgba(255,255,255,.16);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.28);
+  color:#fff;border-radius:99px;padding:5px 10px;
+  font:700 10.5px 'Plus Jakarta Sans';
+  box-shadow:0 8px 20px rgba(0,0,0,.2);
+  animation:fl 5s ease-in-out infinite;
+}
+
+.feat-row{
+  display:flex;align-items:center;gap:12px;
+  background:var(--surf);border:1px solid rgba(226,232,240,.9);
+  border-radius:16px;padding:12px 14px;box-shadow:var(--sh-sm);
+}
+.feat-ic{
+  width:40px;height:40px;border-radius:12px;flex:none;
+  display:grid;place-items:center;
+}
+
+.meter{display:flex;gap:3px;align-items:flex-end;height:20px;margin-left:auto}
+.meter i{width:4px;border-radius:99px;background:#E2E8F0;transition:background .25s}
+.meter i.on{background:var(--teal)}
+.card.sel .meter i.on{background:var(--navy)}
+
+.pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:99px;
+  background:linear-gradient(135deg,#FF8200,#FF9E2C);
+  color:#fff;font:800 9.5px 'Plus Jakarta Sans';letter-spacing:.07em;text-transform:uppercase;
+}
+.bar{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:10px 0;background:#E2E8F0;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.bar i{display:block;height:100%;transition:width .55s ease}
+.tl{border-left:2.5px dashed #CBD5E1;margin-left:10px;padding-left:18px;display:flex;flex-direction:column;gap:12px}
+.tl-item{
+  position:relative;background:var(--surf);border:1px solid var(--bd);
+  border-radius:14px;padding:10px 12px;box-shadow:var(--sh-sm);font-size:12.5px;
+}
+.tl-item::before{
+  content:"";position:absolute;left:-25.5px;top:14px;width:12px;height:12px;
+  border-radius:50%;background:var(--orange);border:2.5px solid var(--canvas);
+  box-shadow:0 0 0 3px rgba(255,130,0,.18);
+}
+
+.sw{position:relative;width:48px;height:28px;border-radius:99px;background:#CBD5E1;flex:none;transition:.25s}
+.sw::after{
+  content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;
+  border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);
+  transition:.25s var(--spring);
+}
+.on>.sw{background:linear-gradient(135deg,var(--teal),var(--navy))}
+.on>.sw::after{left:23px}
+
+.sl{display:flex;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.sl>div{flex:0 0 100%;padding:2px}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.dots i{width:7px;height:7px;border-radius:99px;background:#CBD5E1;transition:.3s var(--spring)}
+.dots i.on{width:24px;background:var(--orange)}
+
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+.cf{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(540deg);opacity:0}}
+
+.note{font-size:11.5px;color:var(--sec);margin-top:12px;display:flex;gap:6px;align-items:center}
+details{margin-top:14px;font-size:11.5px;color:var(--sec)}
+pre{background:#0B1120;color:#8EE6EE;padding:12px;border-radius:12px;overflow:auto;font-size:10.5px;margin-top:6px;white-space:pre-wrap}
+.toast{
+  position:absolute;left:20px;right:20px;bottom:98px;z-index:20;
+  background:rgba(15,23,42,.95);backdrop-filter:blur(8px);
+  color:#fff;padding:11px 16px;border-radius:14px;font-size:12.5px;font-weight:500;
+  box-shadow:0 14px 30px rgba(0,0,0,.3);
+  opacity:0;transform:translateY(10px);transition:.28s var(--spring);pointer-events:none;
+}
+.toast.show{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const CATS=[
+  ['PSC','PSC','linear-gradient(135deg,#17105F,#312E81)','#17105F','Kerala PSC','കേരള പി.എസ്.സി','10th, +2 & Degree level state exams'],
+  ['SSC','SSC','linear-gradient(135deg,#0E8A9C,#08B9C6)','#109CB0','SSC','എസ്.എസ്.സി','Central Govt. CGL, CHSL & MTS'],
+  ['RRB','RRB','linear-gradient(135deg,#C2410C,#FF8200)','#FF8200','RRB','ആർ.ആർ.ബി','Indian Railways NTPC, Group D & ALP'],
+  ['NEET','NEET','linear-gradient(135deg,#9F1239,#E11D48)','#E11D48','NEET','നീറ്റ്','Medical entrance NEET-UG exam']
+];
+
+const EX=`sec-asst|PSC|Secretariat Assistant|സെക്രട്ടേറിയറ്റ് അസിസ്റ്റന്റ്|100|75|Secretariat Asst.
+ldc|PSC|Lower Division Clerk|ലോവർ ഡിവിഷൻ ക്ലർക്ക്|100|75|LDC
+lgs|PSC|Last Grade Servants|ലാസ്റ്റ് ഗ്രേഡ് സെർവന്റ്സ്|100|75|LGS
+cpo|PSC|Civil Police Officer|സിവിൽ പോലീസ് ഓഫീസർ|100|75|CPO
+cgl|SSC|SSC CGL|എസ്.എസ്.സി സി.ജി.എൽ|100|60|SSC CGL
+chsl|SSC|SSC CHSL|എസ്.എസ്.സി സി.എച്ച്.എസ്.എൽ|100|60|SSC CHSL
+mts|SSC|SSC MTS|എസ്.എസ്.സി എം.ടി.എസ്|90|90|SSC MTS
+ntpc|RRB|RRB NTPC|ആർ.ആർ.ബി എൻ.ടി.പി.സി|100|90|RRB NTPC
+groupd|RRB|RRB Group D|ആർ.ആർ.ബി ഗ്രൂപ്പ് ഡി|100|90|Group D
+alp|RRB|RRB ALP|ആർ.ആർ.ബി എ.എൽ.പി|75|60|RRB ALP
+neet-ug|NEET|NEET-UG|നീറ്റ് യു.ജി|180|180|NEET-UG`.split('\n').map(l=>{const a=l.split('|');return{id:a[0],cat:a[1],en:a[2],ml:a[3],q:+a[4],m:+a[5],s:a[6]}});
+
+const SUBJ={
+  PSC:['Kerala History & Renaissance','Indian Constitution','General Science','Maths & Mental Ability','English','Malayalam','Current Affairs','Geography'],
+  SSC:['Quantitative Aptitude','Reasoning','English','General Awareness'],
+  RRB:['Maths','Reasoning','General Science','Current Affairs'],
+  NEET:['Physics','Chemistry','Biology']
+};
+
+const LV=[
+  ['beginner','Beginner','തുടക്കക്കാരൻ','Starting fresh — need clear basics & notes.',1],
+  ['inter','Intermediate','ഇടത്തരം','Know the syllabus — need regular practice.',2],
+  ['adv','Advanced','പ്രഗത്ഭൻ','Strong base — focus on speed & mock tests.',3],
+  ['prep','Already preparing','തയ്യാറെടുക്കുന്നു','Actively preparing — fill weak-area gaps.',4]
+];
+const GOALS=[
+  [30,'30 min','30 മിനിറ്റ്','Light daily habit',25],
+  [60,'1 hour','1 മണിക്കൂർ','Steady progress',50],
+  [120,'2 hours','2 മണിക്കൂർ','Serious prep',75],
+  [180,'3+ hours','3+ മണിക്കൂർ','Full-time focus',100]
+];
+const FEATS=[
+  ['1,00,000+ PYQs','Verified bilingual previous-year questions with synchronized audio.','ഓഡിയോ സഹിതം ദ്വിഭാഷാ ചോദ്യങ്ങൾ','linear-gradient(155deg,#109CB0,#17105F)','file'],
+  ['OMR Mock Tests','Timed PSC-style mocks with negative marking & detailed analytics.','OMR മോക്ക് ടെസ്റ്റുകൾ','linear-gradient(155deg,#FF8200,#B45309)','target'],
+  ['PSC Alerts','Verified official notifications, eligibility checks & deadline tracking.','പി.എസ്.സി അറിയിപ്പുകൾ','linear-gradient(155deg,#1E1B4B,#17105F)','bell'],
+  ['AI Study Mentor','Ask doubts in Malayalam or English grounded in verified notes.','AI സ്റ്റഡി മെന്റർ','linear-gradient(155deg,#08B9C6,#0E7490)','spark'],
+  ['Offline & Bookmarks','Download packs & revise your saved questions without internet.','ഓഫ്‌ലൈൻ & ബുക്ക്മാർക്ക്','linear-gradient(155deg,#0E8A9C,#134E4A)','mark']
+];
+const NOTIF=[
+  ['daily','Daily study reminder','ദിവസേനയുള്ള ഓർമ്മപ്പെടുത്തൽ','Keep your streak alive at your preferred time'],
+  ['exam','Exam announcements','പരീക്ഷാ അറിയിപ്പുകൾ','Instant Kerala PSC & deadline alerts'],
+  ['content','New learning content','പുതിയ പഠന ഉള്ളടക്കം','Fresh PYQ sets, notes & daily quizzes'],
+  ['app','Important app updates','ആപ്പ് അപ്ഡേറ്റുകൾ','Offline pack updates & new features']
+];
+
+const ST=[
+  ['welcome','','','','',0,''],
+  ['examCat','Choose your target exam','പരീക്ഷാ വിഭാഗം തിരഞ്ഞെടുക്കുക','Pick one or more main categories (PSC, SSC, RRB, NEET).','ഒന്നോ അതിലധികമോ വിഭാഗങ്ങൾ തിരഞ്ഞെടുക്കാം.',1,'Step 1 · Category'],
+  ['subExam','Select sub-exams','ഉപ-പരീക്ഷകൾ തിരഞ്ഞെടുക്കുക','Choose the specific exams you are preparing for.','നിങ്ങൾ തയ്യാറെടുക്കുന്ന പരീക്ഷകൾ തിരഞ്ഞെടുക്കൂ.',1,'Step 2 · Sub-Exams'],
+  ['lang','Preferred language','ഇഷ്ട ഭാഷ','Choose the language for your app & study material.','ആപ്പിനും പഠന ഉള്ളടക്കത്തിനും.',0,'Step 3 · Language'],
+  ['goal','Daily study goal','ദിവസേനയുള്ള ലക്ഷ്യം','Pick a realistic pace you can sustain every day.','ദിവസവും എത്ര സമയം കിട്ടും?',0,'Step 4 · Routine'],
+  ['level','Preparation level','തയ്യാറെടുപ്പ് നില','Honest selection helps us tailor your roadmap.','സത്യസന്ധമായി പറയൂ. പ്ലാൻ അതനുസരിച്ച്.',0,'Step 5 · Level'],
+  ['subj','Your subjects','നിങ്ങളുടെ വിഷയങ്ങൾ','Tap once for Strong, twice for Needs Work.','ഒരു ടാപ്പ്: ശക്തം, രണ്ട്: മെച്ചപ്പെടുത്തണം.',1,'Step 6 · Focus'],
+  ['plan','Your learning plan','നിങ്ങളുടെ പഠന പദ്ധതി','Generated from your selections and exam pattern.','നിങ്ങളുടെ തിരഞ്ഞെടുപ്പുകളിൽ നിന്ന്.',0,'Step 7 · Roadmap'],
+  ['notif','Stay on track','ട്രാക്കിൽ തുടരുക','Pick the alerts that actually help you prepare.','എന്തൊക്കെ അറിയണമെന്ന് തിരഞ്ഞെടുക്കുക.',1,'Step 8 · Alerts'],
+  ['feat','Built for PSC success','നിങ്ങൾക്ക് ലഭിക്കുന്നത്','Everything you need in one focused learning app.','പഠനത്തിനുള്ള എല്ലാം ഒരിടത്ത്.',1,'Step 9 · Features'],
+  ['done','','','','',0,'']
+];
+
+const DEF={step:0,cats:[],exams:[],lang:'ml',goal:60,level:'',strong:[],weak:[],notif:{daily:true,exam:true,content:false,app:true},perm:'',fi:0,done:false};
+let S=Object.assign({},DEF),back=false,saving=false,q='';
+try{const r=JSON.parse(localStorage.getItem('akh_onb_v2')||'null');if(r&&!r.done)S=Object.assign({},DEF,r)}catch(e){}
+const save=()=>{try{localStorage.setItem('akh_onb_v2',JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),ml=()=>S.lang==='ml';
+const T=(en,m)=>ml()?m:en;
+const selEx=e=>S.exams.includes(e);
+const selCat=c=>S.cats.includes(c);
+const subjects=()=>{
+  const activeCats=S.cats.length?S.cats:['PSC'];
+  return [...new Set(activeCats.map(c=>SUBJ[c]||[]).flat())];
+};
+
+const P={
+  book:'M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 19a2 2 0 002 2h12',
+  clock:'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18',
+  bell:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0',
+  target:'M12 3a9 9 0 100 18 9 9 0 000-18M12 8a4 4 0 100 8 4 4 0 000-8',
+  globe:'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  file:'M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6',
+  mark:'M7 3h10v18l-5-4-5 4z',
+  search:'M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.35-4.35'
+};
+const ic=(n,s=20,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+function mascot(sz=136){
+  return `<div class="mas-wrap"><div class="mas-halo"></div><svg class="mas" width="${sz}" height="${sz}" viewBox="0 0 120 120" aria-hidden="true">
+    <defs>
+      <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#DFF7FA"/></linearGradient>
+      <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08B9C6"/><stop offset="1" stop-color="#17105F"/></linearGradient>
+    </defs>
+    <circle cx="60" cy="68" r="39" fill="url(#mg)"/>
+    <circle cx="46" cy="66" r="7" fill="#17105F"/>
+    <circle cx="74" cy="66" r="7" fill="#17105F"/>
+    <circle cx="48.5" cy="63.5" r="2.5" fill="#fff"/>
+    <circle cx="76.5" cy="63.5" r="2.5" fill="#fff"/>
+    <path d="M49 80q11 10 22 0" stroke="#17105F" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <circle cx="35" cy="76" r="5" fill="#FF8200" opacity=".32"/>
+    <circle cx="85" cy="76" r="5" fill="#FF8200" opacity=".32"/>
+    <path d="M60 19L19 37l41 17 41-17z" fill="url(#cap)"/>
+    <path d="M39 45v11q21 10 42 0V45L60 54z" fill="#1E1B4B"/>
+    <path d="M98 39v19" stroke="#FF8200" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="98" cy="62" r="4.5" fill="#FF8200"/>
+  </svg></div>`;
+}
+
+function goalRing(pct,active){
+  const r=19,c=2*Math.PI*r,off=c-(pct/100)*c;
+  return `<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="4.5"/>
+    <circle cx="24" cy="24" r="${r}" fill="none" stroke="${active?'#17105F':'#109CB0'}" stroke-width="4.5" stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round" transform="rotate(-90 24 24)"/>
+  </svg>`;
+}
+
+const V={
+welcome(){return `
+  <div class="hero" style="margin-top:6px;padding:28px 20px 26px">
+    <div class="orb" style="width:140px;height:140px;top:-40px;right:-35px;background:rgba(8,185,198,.26)"></div>
+    <div class="orb" style="width:90px;height:90px;bottom:20px;left:-30px;background:rgba(255,130,0,.22);animation-delay:1.2s"></div>
+    <div class="hd" style="display:inline-flex;align-items:center;gap:6px;font-weight:800;letter-spacing:.14em;font-size:11.5px;color:#8EE6EE;background:rgba(255,255,255,.1);padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.18)">AKHILAM PSC</div>
+    <div style="position:relative;margin:8px 0">
+      <span class="float-badge" style="top:18px;left:4px;animation-delay:.4s">🔥 1L+ PYQs</span>
+      <span class="float-badge" style="bottom:22px;right:4px;animation-delay:1.1s">✨ AI Mentor</span>
+      ${mascot(142)}
+    </div>
+    <h2 class="${ml()?'ml':''}" style="font-size:25px">${T('Welcome to AKHILAM','അഖിലത്തിലേക്ക് സ്വാഗതം')}</h2>
+    <p class="sub" style="margin:8px auto 0;max-width:270px">${T('Your smart bilingual companion for Kerala PSC & competitive exams.','കേരള പി.എസ്.സി വിജയത്തിലേക്കുള്ള നിങ്ങളുടെ സ്മാർട്ട് വഴി.')}</p>
+  </div>
+  <div class="list" style="margin-top:16px">
+    ${[
+      ['book','#E6F7F9','#109CB0',T('1,00,000+ Verified PYQs','1,00,000+ ചോദ്യങ്ങൾ'),T('Bilingual Malayalam & English with audio','ഓഡിയോ സഹിതം ദ്വിഭാഷാ പഠനം')],
+      ['target','#FFF4E5','#FF8200',T('OMR Mock Tests & Ranks','മോക്ക് ടെസ്റ്റുകൾ & റാങ്ക്'),T('Real exam timing & negative marking','യഥാർത്ഥ പരീക്ഷാ അനുഭവം')],
+      ['spark','#EEF2FF','#17105F',T('AI Study Mentor','AI സ്റ്റഡി മെന്റർ'),T('Instant doubts & personalized roadmaps','സംശയനിവാരണവും പഠന പദ്ധതിയും')]
+    ].map(x=>`<div class="feat-row"><div class="feat-ic" style="background:${x[1]};color:${x[2]}">${ic(x[0],20,x[2])}</div><div><b style="display:block;font-size:13.5px;color:var(--navy)">${x[3]}</b><small style="color:var(--sec);font-size:12px">${x[4]}</small></div></div>`).join('')}
+  </div>`},
+
+examCat(){
+  return `<div class="grid">${CATS.map(c=>{
+    const cnt=EX.filter(e=>e.cat===c[0]).length;
+    return `<button class="card cat-card ${selCat(c[0])?'sel':''}" data-cat="${c[0]}" aria-pressed="${selCat(c[0])}">
+      <div>
+        <div class="cat-icon" style="background:${c[2]}">${c[1]}</div>
+        <b class="${ml()?'ml':''}" style="font-size:17px">${ml()?c[5]:c[4]}</b>
+        <small>${c[6]}</small>
+      </div>
+      <div><span class="cat-count">${cnt} ${cnt===1?T('Exam','പരീക്ഷ'):T('Sub-exams','ഉപ-പരീക്ഷകൾ')}</span></div>
+    </button>`;
+  }).join('')}</div>
+  <p class="note">${ic('target',15,'#109CB0')}${T('Next, you will pick specific sub-exams for your selected categories.','അടുത്ത ഘട്ടത്തിൽ ഉപ-പരീക്ഷകൾ തിരഞ്ഞെടുക്കാം.')}</p>`;
+},
+
+subExam(){
+  const activeCats=S.cats.length?S.cats:CATS.map(c=>c[0]);
+  const list=EX.filter(e=>activeCats.includes(e.cat)&&(e.en+e.ml+e.s).toLowerCase().includes(q.toLowerCase()));
+  const groups=activeCats.map(c=>{
+    const meta=CATS.find(x=>x[0]===c);
+    const items=list.filter(e=>e.cat===c);
+    if(!items.length)return '';
+    return `<div class="group-hdr"><span class="group-dot" style="background:${meta[3]}"></span>${ml()?meta[5]:meta[4]} (${items.length})</div>
+    <div class="grid">${items.map(e=>`
+      <button class="card ${selEx(e.id)?'sel':''}" data-ex="${e.id}" aria-pressed="${selEx(e.id)}">
+        <span class="tag" style="background:${meta[2]};min-width:38px;height:38px;font-size:11px;margin-bottom:8px">${meta[1]}</span>
+        <b class="${ml()?'ml':''}">${ml()?e.ml:e.en}</b>
+        <small>${e.q} Qs · ${e.m} min</small>
+      </button>`).join('')}</div>`;
+  }).join('');
+  return `
+  <div class="search-wrap">${ic('search',18)}<input class="s" id="q" placeholder="${T('Search sub-exams (e.g. LDC, CGL, NTPC)','പരീക്ഷ തിരയുക')}" value="${q}" aria-label="Search sub-exams"></div>
+  ${groups||`<p class="sub">${T('No sub-exams match your search.','പരീക്ഷകൾ കണ്ടെത്തിയില്ല.')}</p>`}`;
+},
+
+lang(){return `
+  <div class="list">${[
+    ['ml','മലയാളം','Malayalam · Default',1,'അ'],
+    ['en','English','English · Global',1,'A'],
+    ['hi','हिन्दी','Hindi',0,'अ'],
+    ['ta','தமிழ்','Tamil',0,'அ']
+  ].map(l=>`
+    <button class="card row ${S.lang===l[0]?'sel':''} ${l[3]?'':'dis'}" ${l[3]?`data-lg="${l[0]}"`:'disabled'} style="padding:16px">
+      <span class="tag" style="background:${l[3]?'linear-gradient(135deg,#17105F,#109CB0)':'#94A3B8'};margin:0;font-size:18px">${l[4]}</span>
+      <span><b style="font-size:17px">${l[1]}</b><small>${l[2]}${l[3]?'':' · '+T('Coming soon','ഉടൻ വരുന്നു')}</small></span>
+    </button>`).join('')}</div>
+  <p class="note">${ic('globe',15,'#109CB0')}${T('Applied immediately. Change anytime in Settings.','ഉടൻ പ്രാബല്യത്തിൽ. ക്രമീകരണത്തിൽ മാറ്റാം.')}</p>`},
+
+goal(){return `
+  <div class="grid">${GOALS.map(g=>`
+    <button class="card ${S.goal===g[0]?'sel':''}" data-g="${g[0]}" style="padding:18px 14px">
+      ${goalRing(g[4],S.goal===g[0])}
+      <b class="${ml()?'ml':''}" style="margin-top:10px;font-size:17px">${ml()?g[2]:g[1]}</b>
+      <small>${g[3]}</small>
+    </button>`).join('')}</div>`},
+
+level(){return `
+  <div class="list">${LV.map(l=>`
+    <button class="card row ${S.level===l[0]?'sel':''}" data-lv="${l[0]}" style="padding:16px">
+      <div style="flex:1;padding-right:16px"><b class="${ml()?'ml':''}" style="font-size:15.5px;padding-right:0">${ml()?l[2]:l[1]}</b><small>${l[3]}</small></div>
+      <div class="meter">${[1,2,3,4].map(n=>`<i class="${n<=l[4]?'on':''}" style="height:${6+n*3.5}px"></i>`).join('')}</div>
+    </button>`).join('')}</div>`},
+
+subj(){
+  const s=subjects();
+  return `<div class="grid">${s.map(x=>{
+    const st=S.strong.includes(x)?'strong':S.weak.includes(x)?'weak':'';
+    return `<button class="card ${st==='strong'?'sel':st==='weak'?'weak':''}" data-sb="${x}" style="min-height:84px">
+      <b>${x}</b>
+      <small style="color:${st==='strong'?'var(--teal)':st==='weak'?'#C2410C':'var(--sec)'};font-weight:600">
+        ${st==='strong'?T('Strong ✓','ശക്തം ✓'):st==='weak'?T('Needs work','മെച്ചപ്പെടുത്തണം'):T('Tap to mark','തിരഞ്ഞെടുക്കുക')}
+      </small>
+    </button>`}).join('')}</div>`},
+
+plan(){
+  const chosen=S.exams.length?S.exams.map(i=>EX.find(x=>x.id===i)):(S.cats.length?S.cats.map(c=>({s:c})):[{s:'PSC'}]);
+  const g=S.goal;
+  const rec=[...S.weak,...subjects().filter(x=>!S.weak.includes(x))].slice(0,4);
+  const n=Math.round(g*.4),p=Math.round(g*.4),r=g-n-p,qn=Math.max(10,Math.round(p/1.5/5)*5);
+  const ph=S.level==='beginner'?
+    ['Weeks 1–4 · Foundation notes for '+(rec[0]||'core subjects'),'Weeks 5–8 · Topic-wise verified PYQs','Weeks 9+ · Timed weekly mock tests']:
+    ['Weeks 1–2 · Gap-fill on '+(rec[0]||'weak areas'),'Weeks 3–6 · Timed PYQ practice sets','Weeks 7+ · Full OMR mocks & review'];
+  return `
+  <div class="hero" style="text-align:left;padding:18px 18px 20px">
+    <span class="pill">✨ ${T('Personalized Plan','നിങ്ങളുടെ പഠന പദ്ധതി')}</span>
+    <h3 class="hd" style="margin:10px 0 4px;font-size:18px">${chosen.map(x=>x.s).join(' · ')}</h3>
+    <div style="opacity:.88;font-size:12.5px">${g>=180?'3+ hours':g+' min'} ${T('daily target','ദിവസവും')} · ${(LV.find(l=>l[0]===S.level)||[,'Beginner'])[1]}</div>
+  </div>
+  <h3 class="hd" style="margin:18px 0 4px;font-size:14.5px;color:var(--navy)">${T('Daily time split','ദൈനംദിന വിഭജനം')}</h3>
+  <div class="bar"><i style="width:40%;background:var(--navy)"></i><i style="width:40%;background:var(--teal)"></i><i style="width:20%;background:var(--orange)"></i></div>
+  <div class="row" style="font-size:11.5px;gap:12px;color:var(--sec);flex-wrap:wrap;font-weight:600">
+    <span style="color:var(--navy)">● ${T('Notes','നോട്ട്സ്')} ${n}m</span>
+    <span style="color:var(--teal)">● ${T('Practice','പ്രാക്ടീസ്')} ~${qn} Qs</span>
+    <span style="color:var(--orange)">● ${T('Revision','റിവിഷൻ')} ${r}m</span>
+  </div>
+  <h3 class="hd" style="margin:18px 0 8px;font-size:14.5px;color:var(--navy)">${T('Priority focus subjects','ശ്രദ്ധിക്കേണ്ട വിഷയങ്ങൾ')}</h3>
+  <div class="row" style="flex-wrap:wrap;gap:7px">${rec.map(x=>`<span class="chip on" style="padding:6px 12px;font-size:11.5px;background:${S.weak.includes(x)?'linear-gradient(135deg,#FF8200,#EA580C)':'linear-gradient(135deg,#109CB0,#0E7490)'};border:0">${x}</span>`).join('')}</div>
+  <h3 class="hd" style="margin:18px 0 10px;font-size:14.5px;color:var(--navy)">${T('Preparation roadmap','റോഡ്മാപ്പ്')}</h3>
+  <div class="tl">${ph.map(x=>`<div class="tl-item">${x}</div>`).join('')}</div>`},
+
+notif(){return `
+  <div class="list">${NOTIF.map(n=>`
+    <button class="card row ${S.notif[n[0]]?'on':''}" data-nt="${n[0]}" style="justify-content:space-between;padding:14px" role="switch" aria-checked="${!!S.notif[n[0]]}">
+      <span style="padding-right:10px"><b class="${ml()?'ml':''}" style="padding-right:0;font-size:14px">${ml()?n[2]:n[1]}</b><small>${n[3]}</small></span>
+      <span class="sw"></span>
+    </button>`).join('')}</div>
+  <div class="card" style="margin-top:16px;cursor:default;background:linear-gradient(135deg,#EBF2FF,#E6F7F9);border-color:rgba(16,156,176,.35)">
+    <div class="row" style="gap:10px"><div class="feat-ic" style="background:#fff;color:var(--teal);box-shadow:var(--sh-sm)">${ic('bell',20,'#109CB0')}</div>
+    <div><b style="padding:0">${T('Enable smart reminders','ഓർമ്മപ്പെടുത്തലുകൾ ഓണാക്കുക')}</b><small>${T('Never miss a PSC notification or streak.','പി.എസ്.സി തീയതികളും തുടർച്ചയും മുടങ്ങില്ല.')}</small></div></div>
+    <button class="chip on" id="perm" style="margin-top:12px;width:100%;padding:10px;background:linear-gradient(135deg,#109CB0,#17105F);border:0" ${S.perm?'disabled':''}>
+      ${S.perm==='granted'?T('Notifications Allowed ✓','അനുവദിച്ചു ✓'):S.perm==='denied'?T('Blocked in system settings','ബ്ലോക്ക് ചെയ്തു'):T('Allow Notifications','അനുവദിക്കുക')}
+    </button>
+  </div>`},
+
+feat(){return `
+  <div style="overflow:hidden;border-radius:26px;box-shadow:var(--sh-lg)">
+    <div class="sl" style="transform:translateX(${-S.fi*100}%)">
+      ${FEATS.map(f=>`<div><div class="hero" style="background:${f[3]};border-radius:24px;padding:34px 22px;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:none">
+        <div style="width:88px;height:88px;border-radius:28px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(8px);display:grid;place-items:center;margin-bottom:18px;box-shadow:0 12px 24px rgba(0,0,0,.2)">${ic(f[4],42,'#fff')}</div>
+        <h2 class="${ml()?'ml':''}" style="font-size:23px">${ml()?f[2]:f[0]}</h2>
+        <p class="sub" style="margin:10px 0 0;max-width:250px">${f[1]}</p>
+      </div></div>`).join('')}
+    </div>
+  </div>
+  <div class="dots">${FEATS.map((_,i)=>`<i class="${i===S.fi?'on':''}"></i>`).join('')}</div>
+  <div class="row" style="justify-content:center;margin-top:14px;gap:12px">
+    <button class="chip" id="fp" ${S.fi?'':'disabled'}>‹ ${T('Prev','മുൻപ്')}</button>
+    <button class="chip on" id="fn" ${S.fi<FEATS.length-1?'':'disabled'}>${T('Next','അടുത്തത്')} ›</button>
+  </div>`},
+
+done(){
+  const e=S.exams.map(i=>EX.find(x=>x.id===i).s);
+  const cols=['#FF8200','#08B9C6','#109CB0','#FFD166','#fff'];
+  const cf=Array.from({length:22},(_,i)=>`<i class="cf" style="left:${(i*4.7)%100}%;background:${cols[i%cols.length]};animation-duration:${2+((i*7)%18)/10}s;animation-delay:${(i%6)*.12}s"></i>`).join('');
+  return `
+  <div class="confetti">${cf}</div>
+  <div class="hero" style="margin-top:6px;padding:26px 20px">
+    <span class="pill">🎉 ${T('Ready to Begin','എല്ലാം തയ്യാർ')}</span>
+    ${mascot(124)}
+    <h2 class="${ml()?'ml':''}" style="font-size:25px">${T('You are all set!','എല്ലാം തയ്യാർ!')}</h2>
+    <p class="sub" style="margin:8px auto 0;max-width:260px">${T('Consistency beats intensity. Show up daily and the rank list follows.','സ്ഥിരതയാണ് പ്രധാനം. ദിവസവും പഠിക്കൂ, വിജയം ഉറപ്പ്.')}</p>
+  </div>
+  <div class="list" style="margin-top:16px">
+    ${[
+      ['target','#E6F7F9','#109CB0',T('Category & Sub-Exams','പരീക്ഷ'),e.join(', ')||(S.cats.join(', ')||T('Choose later','പിന്നീട് തിരഞ്ഞെടുക്കാം'))],
+      ['globe','#EEF2FF','#17105F',T('Language','ഭാഷ'),ml()?'മലയാളം':'English'],
+      ['clock','#FFF4E5','#FF8200',T('Daily Goal','ലക്ഷ്യം'),S.goal>=180?'3+ hrs / day':S.goal+' min / day']
+    ].map(x=>`<div class="feat-row"><div class="feat-ic" style="background:${x[1]};color:${x[2]}">${ic(x[0],20,x[2])}</div><div><small style="display:block;color:var(--sec);font-size:11.5px">${x[3]}</small><b style="font-size:14.5px;color:var(--navy)">${x[4]}</b></div></div>`).join('')}
+  </div>
+  <details><summary>${T('Preview API payload (PUT /api/v1/me/onboarding)','സെർവർ ഡാറ്റ കാണുക')}</summary><pre>${JSON.stringify({categories:S.cats,exam_ids:S.exams,primary:S.exams[0]||null,language:S.lang,daily_goal_min:S.goal,level:S.level||null,strong_subjects:S.strong,weak_subjects:S.weak,notifications:S.notif,onboarding_completed:true},null,2)}</pre></details>`}
+};
+
+const N=ST.length-1;
+function toast(m){const t=$('.toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function valid(){if(ST[S.step][0]==='level'&&!S.level)return T('Pick your level to continue','നില തിരഞ്ഞെടുക്കുക');return ''}
+function render(){
+  const [k,et,mt,es,ms,opt,kick]=ST[S.step],first=S.step===0,last=S.step===N,full=first||last;
+  $('#app').className='app '+(ml()?'ml':'')+(back?' back':'');
+  $('#app').innerHTML=`
+    <div class="top">
+      <button class="ib" id="bk" aria-label="Back" ${first?'disabled':''}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="seg" role="progressbar" aria-valuemin="1" aria-valuemax="${ST.length}" aria-valuenow="${S.step+1}">${ST.map((_,i)=>`<i class="${i<=S.step?'on':''} ${i===S.step?'cur':''}"><b></b></i>`).join('')}</div>
+      ${opt&&!last?`<button class="skip" id="sk">${T('Skip','ഒഴിവാക്കുക')}</button>`:'<span style="width:40px"></span>'}
+    </div>
+    <div class="body"><div class="step">${!full?`<span class="kicker">${kick}</span><h2>${ml()?mt:et}</h2><p class="sub">${ml()?ms:es}</p>`:''}${V[k]()}</div></div>
+    <div class="foot">
+      ${S.step>1&&!last?`<button class="btn alt" id="pv">${T('Back','മുൻപ്')}</button>`:''}
+      <button class="btn ${last?'orange':''}" id="nx" ${saving?'disabled':''}>
+        ${last?(saving?T('Saving…','സേവ് ചെയ്യുന്നു…'):T('Start Preparing →','പഠനം തുടങ്ങാം →')):first?T('Start Learning →','പഠനം തുടങ്ങാം →'):T('Continue','തുടരുക')}
+      </button>
+    </div>
+    <div class="toast" role="status"></div>`;
+  bind();back=false;save();
+}
+function go(d){if(d>0){const m=valid();if(m)return toast(m)}S.step=Math.max(0,Math.min(N,S.step+d));back=d<0;render()}
+function finish(){
+  if(saving)return;saving=true;render();
+  setTimeout(()=>{S.done=true;save();try{localStorage.removeItem('akh_onb_v2')}catch(e){}saving=false;
+    $('#nx').textContent=T('Saved ✓ Opening Dashboard','സേവ് ചെയ്തു ✓');
+    toast(T('Onboarding complete. Navigating to Home (MOB-005).','പൂർത്തിയായി. ഹോമിലേക്ക്.'));
+  },700);
+}
+function tog(a,v){const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)}
+function bind(){
+  const on=(s,f)=>document.querySelectorAll(s).forEach(el=>el.onclick=()=>f(el));
+  $('#bk').onclick=()=>go(-1);$('#nx').onclick=()=>S.step===N?finish():go(1);
+  if($('#pv'))$('#pv').onclick=()=>go(-1);if($('#sk'))$('#sk').onclick=()=>go(1);
+  on('[data-cat]',e=>{
+    const c=e.dataset.cat;
+    tog(S.cats,c);
+    S.exams=S.exams.filter(id=>S.cats.includes(EX.find(x=>x.id===id).cat));
+    S.strong=[];S.weak=[];
+    render();
+  });
+  const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+  on('[data-ex]',e=>{tog(S.exams,e.dataset.ex);S.strong=[];S.weak=[];render()});
+  on('[data-lg]',e=>{S.lang=e.dataset.lg;render()});
+  on('[data-g]',e=>{S.goal=+e.dataset.g;render()});
+  on('[data-lv]',e=>{S.level=e.dataset.lv;render()});
+  on('[data-sb]',e=>{const x=e.dataset.sb;if(S.strong.includes(x)){S.strong=S.strong.filter(y=>y!==x);S.weak.push(x)}else if(S.weak.includes(x))S.weak=S.weak.filter(y=>y!==x);else S.strong.push(x);render()});
+  on('[data-nt]',e=>{S.notif[e.dataset.nt]=!S.notif[e.dataset.nt];render()});
+  const pm=$('#perm');if(pm)pm.onclick=()=>{try{Notification.requestPermission().then(r=>{S.perm=r==='granted'?'granted':'denied';render()})}catch(e){S.perm='denied';render()}};
+  if($('#fp'))$('#fp').onclick=()=>{S.fi--;render()};
+  if($('#fn'))$('#fn').onclick=()=>{S.fi++;render()};
+}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.step>0)go(-1)});
+try{if(Notification.permission==='denied')S.perm='denied'}catch(e){}
+render();
+</script>
+</body>
+</html>

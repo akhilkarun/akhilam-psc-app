@@ -16,10 +16,32 @@ export type StudyMaterialItem = {
   subject?: { id: string; name_en: string; name_ml?: string | null } | null;
 };
 
+export type StudyMaterialFileItem = {
+  id: string;
+  lang?: string;
+  original_name?: string;
+  file_name?: string;
+  mime_type?: string;
+  size_bytes: number;
+  checksum_sha256?: string;
+  page_count?: number | null;
+  url?: string | null;
+};
+
+export type StudyMaterialTranslation = {
+  title?: string | null;
+  summary?: string | null;
+  body_html?: string | null;
+  keywords?: string[] | null;
+};
+
 export type StudyMaterialDetail = StudyMaterialItem & {
+  locked?: boolean;
+  watermark_required?: boolean;
   body_ml?: string | null;
   body_en?: string | null;
-  files?: Array<{ id: string; file_name: string; mime_type: string; size_bytes: number; url: string }>;
+  translations?: Record<string, StudyMaterialTranslation>;
+  files?: StudyMaterialFileItem[];
 };
 
 export type OfflinePackageItem = {
@@ -32,10 +54,18 @@ export type OfflinePackageItem = {
 };
 
 export const studyMaterialsApiService = {
-  async fetchMaterials(params?: { type?: string; q?: string; page?: number }): Promise<StudyMaterialItem[]> {
+  async fetchMaterials(params?: {
+    type?: string;
+    topic_id?: string;
+    subject_id?: string;
+    q?: string;
+    page?: number;
+  }): Promise<StudyMaterialItem[]> {
     const res = await apiRequest<ApiSuccessEnvelope<StudyMaterialItem[]>>('/api/v1/study-materials', {
       query: {
         type: params?.type || undefined,
+        topic_id: params?.topic_id || undefined,
+        subject_id: params?.subject_id || undefined,
         q: params?.q?.trim() || undefined,
         page: params?.page ?? 1,
         per_page: 20,
@@ -58,10 +88,15 @@ export const studyMaterialsApiService = {
     return Array.isArray(res.data) ? res.data : res.data.packages ?? [];
   },
 
-  async fetchMaterialDownload(materialId: string): Promise<{ url?: string; files?: Array<{ url: string }> }> {
-    const res = await apiRequest<ApiSuccessEnvelope<{ url?: string; files?: Array<{ url: string }> }>>(
-      `/api/v1/study-materials/${materialId}/download`,
-    );
+  async fetchMaterialDownload(
+    materialId: string,
+    lang?: string,
+  ): Promise<{ download_url?: string; url?: string; files?: Array<{ url: string }> }> {
+    const res = await apiRequest<
+      ApiSuccessEnvelope<{ download_url?: string; url?: string; files?: Array<{ url: string }> }>
+    >(`/api/v1/study-materials/${materialId}/download`, {
+      query: lang ? { lang } : undefined,
+    });
     return res.data;
   },
 

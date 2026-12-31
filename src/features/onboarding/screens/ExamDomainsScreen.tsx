@@ -20,6 +20,7 @@ export function ExamDomainsScreen() {
   const { language } = useTranslation();
 
   const bootstrapDomains = useBootstrapStore((state) => state.data?.exam_domains);
+  const bootstrapCategories = useBootstrapStore((state) => state.data?.exam_categories);
   const selectedDomainIds = useOnboardingStore((state) => state.selectedDomainIds);
   const selectedDomainSlugs = useOnboardingStore((state) => state.selectedDomainSlugs);
   const primaryDomainId = useOnboardingStore((state) => state.primaryDomainId);
@@ -43,26 +44,34 @@ export function ExamDomainsScreen() {
   const [validationError, setValidationError] = useState<string | undefined>(undefined);
   const submittingRef = useRef(false);
 
+  const domainsRef = useRef<ExamDomainItem[]>(domains);
+  domainsRef.current = domains;
+
   const loadDomains = useCallback(async () => {
-    setLoading(true);
+    if (domainsRef.current.length === 0) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const list = await onboardingApiService.fetchExamDomains();
-      setDomainList(list);
-      if (selectedDomainIds.length === 0 && selectedDomainSlugs.length === 0) {
+      if (list.length > 0 || domainsRef.current.length === 0) {
+        setDomainList(list);
+      }
+      const { selectedDomainIds: curIds, selectedDomainSlugs: curSlugs } = useOnboardingStore.getState();
+      if (curIds.length === 0 && curSlugs.length === 0) {
         const firstLive = list.find((d) => d.launch_status === 'live');
         if (firstLive) {
           setDomains([{ id: firstLive.id, slug: firstLive.slug }], firstLive.id);
         }
       }
     } catch (err) {
-      if (domains.length === 0) {
+      if (domainsRef.current.length === 0) {
         setError((err as ApiError).message || 'Unable to load exam domains.');
       }
     } finally {
       setLoading(false);
     }
-  }, [domains.length, selectedDomainIds.length, selectedDomainSlugs.length, setDomains]);
+  }, [setDomains]);
 
   useEffect(() => {
     if (bootstrapDomains && bootstrapDomains.length > 0) {
@@ -76,16 +85,16 @@ export function ExamDomainsScreen() {
       }));
       setDomainList(mapped);
       setLoading(false);
-      if (selectedDomainIds.length === 0 && selectedDomainSlugs.length === 0) {
+      const { selectedDomainIds: curIds, selectedDomainSlugs: curSlugs } = useOnboardingStore.getState();
+      if (curIds.length === 0 && curSlugs.length === 0) {
         const firstLive = mapped.find((d) => d.launch_status === 'live');
         if (firstLive) {
           setDomains([{ id: firstLive.id, slug: firstLive.slug }], firstLive.id);
         }
       }
-    } else {
-      loadDomains().catch(() => undefined);
     }
-  }, [bootstrapDomains, loadDomains, selectedDomainIds.length, selectedDomainSlugs.length, setDomains]);
+    loadDomains().catch(() => undefined);
+  }, [bootstrapDomains, loadDomains, setDomains]);
 
   const selectedLiveDomains = useMemo(
     () =>
@@ -116,6 +125,11 @@ export function ExamDomainsScreen() {
 
     const domainIds = selectedLiveDomains.map((d) => d.id);
     const resolvedPrimary = domainIds.includes(primaryDomainId) ? primaryDomainId : domainIds[0];
+    const primaryDomain = selectedLiveDomains.find((d) => d.id === resolvedPrimary) ?? selectedLiveDomains[0];
+    const fallbackCategoryId = primaryDomain
+      ? bootstrapCategories?.find((c) => c.domain_slug === primaryDomain.slug)?.id ??
+        bootstrapCategories?.[0]?.id
+      : bootstrapCategories?.[0]?.id;
 
     submittingRef.current = true;
     setSaving(true);
@@ -124,6 +138,7 @@ export function ExamDomainsScreen() {
       await onboardingApiService.saveExamDomains({
         domainIds,
         primaryDomainId: resolvedPrimary,
+        fallbackCategoryId,
       });
       setDomains(
         selectedLiveDomains.map((d) => ({ id: d.id, slug: d.slug })),
