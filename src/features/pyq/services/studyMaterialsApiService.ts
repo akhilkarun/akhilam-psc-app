@@ -35,12 +35,46 @@ export type StudyMaterialTranslation = {
   keywords?: string[] | null;
 };
 
+export type StudyMaterialContentBlock = {
+  id: string;
+  lang: 'en' | 'ml' | string;
+  type:
+    | 'heading'
+    | 'paragraph'
+    | 'image'
+    | 'image_caption'
+    | 'two_column_image_text'
+    | 'full_width_image'
+    | 'gallery'
+    | 'bullet_list'
+    | 'numbered_list'
+    | 'comparison_table'
+    | 'timeline'
+    | 'important_dates'
+    | 'personality_profile'
+    | 'fact_box'
+    | 'remember_psc'
+    | 'qa_block'
+    | 'quote'
+    | 'divider'
+    | 'pdf_attachment'
+    | string;
+  sort_order: number;
+  content: Record<string, unknown>;
+  media_url?: string | null;
+  media_meta?: Record<string, unknown> | null;
+};
+
 export type StudyMaterialDetail = StudyMaterialItem & {
   locked?: boolean;
   watermark_required?: boolean;
   body_ml?: string | null;
   body_en?: string | null;
   translations?: Record<string, StudyMaterialTranslation>;
+  content_blocks?: {
+    en?: StudyMaterialContentBlock[];
+    ml?: StudyMaterialContentBlock[];
+  };
   files?: StudyMaterialFileItem[];
 };
 

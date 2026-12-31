@@ -33,6 +33,7 @@ import {
   startCachedPdfDownload,
 } from '../pdf/pdfCacheService';
 import { openPdfInApp } from '../pdf/pdfViewerNavigation';
+import { StudyMaterialBlockRenderer } from './components/StudyMaterialBlockRenderer';
 import {
   type StudyMaterialDetail,
   type StudyMaterialFileItem,
@@ -250,6 +251,15 @@ export function StudyMaterialDetailScreen() {
           detail.translations?.ml?.body_html) ?? '')
     : '';
   const cleanBody = stripHtml(rawBody);
+
+  const activeBlocks = useMemo(() => {
+    const mlBlocks = detail?.content_blocks?.ml ?? [];
+    const enBlocks = detail?.content_blocks?.en ?? [];
+    if (language === 'ml') {
+      return mlBlocks.length > 0 ? mlBlocks : enBlocks;
+    }
+    return enBlocks.length > 0 ? enBlocks : mlBlocks;
+  }, [detail?.content_blocks, language]);
 
   const resolveFileUrl = async (file: StudyMaterialFileItem): Promise<string | null> => {
     if (file.url) return file.url;
@@ -472,6 +482,8 @@ export function StudyMaterialDetailScreen() {
                   onPress={() => router.push('/subscription/manage' as Href)}
                 />
               </Card>
+            ) : activeBlocks.length > 0 ? (
+              <StudyMaterialBlockRenderer blocks={activeBlocks} />
             ) : cleanBody ? (
               <Card style={{ gap: 8, padding: spacing.lg }}>
                 <Text style={{ color: accent, fontSize: 11, fontWeight: '800' }}>
