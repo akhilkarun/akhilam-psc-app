@@ -33,119 +33,131 @@ function isTabActive(tab: BottomTabConfig, pathname: string): boolean {
   );
 }
 
+/**
+ * Floating Liquid Glass 2026 bottom navigation pill.
+ * Respects safe-area insets, keeps consistent sizing across all tab screens,
+ * and uses translucent glass surface with crisp specular highlight.
+ */
 export function BottomNavigation() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { dark, colors } = useAppTheme();
+  const { dark, colors, interaction, radius, shadows } = useAppTheme();
   const { t } = useTranslation();
 
   return (
     <View
-      accessibilityRole="tablist"
+      pointerEvents="box-none"
       style={[
-        styles.bar,
+        styles.outer,
         {
-          borderTopColor: colors.border,
-          backgroundColor: colors.surface,
-          paddingBottom: Math.max(insets.bottom, 6),
-          minHeight: 64 + Math.max(insets.bottom, 6),
+          paddingBottom: Math.max(insets.bottom, 10),
         },
       ]}
     >
-      {BOTTOM_NAV_TABS.map((tab) => {
-        const active = isTabActive(tab, pathname);
-        const activeColor = colors.primary;
-        const inactiveColor = colors.slate500;
-        const label = t(tab.labelKey);
+      <View
+        accessibilityRole="tablist"
+        style={[
+          styles.pill,
+          shadows.navPill,
+          {
+            borderRadius: radius.nav,
+            backgroundColor: colors.navFill,
+            borderColor: colors.glassBorderSubtle,
+            borderTopColor: colors.glassHighlight,
+          },
+        ]}
+      >
+        {BOTTOM_NAV_TABS.map((tab) => {
+          const active = isTabActive(tab, pathname);
+          const activeColor = colors.accentText;
+          const inactiveColor = colors.inkSecondary;
+          const label = t(tab.labelKey);
 
-        return (
-          <Pressable
-            key={tab.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={label}
-            onPress={() => {
-              if (pathname !== tab.route) {
-                router.push(tab.route);
-              }
-            }}
-            style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.78 : 1 }]}
-          >
-            <View
-              style={[
-                styles.topIndicator,
-                { backgroundColor: active ? activeColor : 'transparent' },
-              ]}
-            />
-            <View
-              style={[
-                styles.iconPill,
+          return (
+            <Pressable
+              key={tab.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={label}
+              onPress={() => {
+                if (pathname !== tab.route) {
+                  router.push(tab.route);
+                }
+              }}
+              style={({ pressed }) => [
+                styles.tab,
                 {
-                  backgroundColor: active
-                    ? dark
-                      ? '#1E3A8A'
-                      : '#DBEAFE'
-                    : 'transparent',
+                  transform: [{ scale: pressed ? interaction.pressScale : 1 }],
                 },
               ]}
             >
-              <DashboardIcon name={tab.icon} color={active ? activeColor : inactiveColor} size={19} />
-            </View>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.label,
-                {
-                  color: active ? activeColor : inactiveColor,
-                  fontWeight: active ? '800' : '600',
-                },
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <View
+                style={[
+                  styles.iconPill,
+                  {
+                    backgroundColor: active
+                      ? dark
+                        ? 'rgba(99,102,241,0.24)'
+                        : 'rgba(79,70,229,0.12)'
+                      : 'transparent',
+                  },
+                ]}
+              >
+                <DashboardIcon
+                  name={tab.icon}
+                  color={active ? activeColor : inactiveColor}
+                  size={20}
+                  strokeWidth={active ? 2.25 : 1.85}
+                />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.label,
+                  {
+                    color: active ? activeColor : inactiveColor,
+                    fontWeight: active ? '800' : '600',
+                  },
+                ]}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+  outer: {
+    paddingHorizontal: 14,
+    paddingTop: 6,
+  },
+  pill: {
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingTop: 6,
+    paddingVertical: 7,
     paddingHorizontal: 6,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 10,
+    minHeight: 62,
   },
   tab: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
   },
-  topIndicator: {
-    width: 24,
-    height: 3,
-    borderRadius: 999,
-    marginBottom: 2,
-  },
   iconPill: {
     paddingHorizontal: 14,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   label: {
-    fontSize: 11,
+    fontSize: 10.5,
   },
 });

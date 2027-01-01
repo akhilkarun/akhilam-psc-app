@@ -7,14 +7,13 @@ import { DashboardIcon } from './DashboardIcons';
 
 export function QuickAccessGrid({ onNavigate }: { onNavigate: (route: Href) => void }) {
   const { width } = useWindowDimensions();
-  const { dark, colors } = useAppTheme();
+  const { dark, colors, interaction, shadows } = useAppTheme();
   const { t } = useTranslation();
-  const columns = width >= 600 ? 4 : 4;
-  const itemBasis = columns === 4 ? '23%' : '48%';
+  const itemBasis = width < 340 ? '48%' : '23.2%';
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: dark ? colors.text : '#102A6B' }]}>
+      <Text style={[styles.sectionTitle, { color: colors.ink }]}>
         {t('dashboard.quickAccessTitle')}
       </Text>
 
@@ -27,25 +26,29 @@ export function QuickAccessGrid({ onNavigate }: { onNavigate: (route: Href) => v
             onPress={() => onNavigate(item.route)}
             style={({ pressed }) => [
               styles.tile,
+              shadows.card,
               {
                 flexBasis: itemBasis,
-                backgroundColor: dark ? colors.surface : '#FFFFFF',
-                borderColor: dark ? colors.border : '#E2E8F0',
-                opacity: pressed ? 0.85 : 1,
+                backgroundColor: colors.glassFillStrong,
+                borderColor: colors.glassBorderSubtle,
+                borderTopColor: colors.glassHighlight,
+                transform: [{ scale: pressed ? interaction.pressScale : 1 }],
               },
             ]}
           >
             <View
               style={[
                 styles.iconWrap,
-                { backgroundColor: dark ? colors.slate100 : item.bgTint },
+                {
+                  backgroundColor: dark ? 'rgba(255,255,255,0.08)' : item.bgTint,
+                },
               ]}
             >
-              <DashboardIcon name={item.icon} color={item.tint} size={20} />
+              <DashboardIcon name={item.icon} color={item.tint} size={20} strokeWidth={2} />
             </View>
             <Text
               numberOfLines={2}
-              style={[styles.tileTitle, { color: dark ? colors.text : '#152746' }]}
+              style={[styles.tileTitle, { color: colors.ink }]}
             >
               {t(item.titleKey)}
             </Text>
@@ -61,8 +64,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: '800',
+    letterSpacing: -0.2,
   },
   grid: {
     flexDirection: 'row',
@@ -72,19 +76,19 @@ const styles = StyleSheet.create({
   },
   tile: {
     flexGrow: 0,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     paddingVertical: 12,
     paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    minHeight: 92,
+    minHeight: 94,
   },
   iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

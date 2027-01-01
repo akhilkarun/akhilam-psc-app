@@ -13,6 +13,7 @@ import { useAppTheme } from '../theme';
 export function AppShell({
   currentScreen = 'D1',
   hideNav = false,
+  hideMiniPlayer = false,
   header,
   title,
   showBack = false,
@@ -20,6 +21,7 @@ export function AppShell({
 }: {
   currentScreen?: ScreenId;
   hideNav?: boolean;
+  hideMiniPlayer?: boolean;
   header?: ReactNode;
   title?: string;
   showBack?: boolean;
@@ -78,7 +80,7 @@ export function AppShell({
             ) : null)}
             {children}
           </View>
-          {!hideNav ? <MiniAudioPlayer /> : null}
+          {!hideNav && !hideMiniPlayer ? <MiniAudioPlayer /> : null}
           {!hideNav && !showSidebar ? <BottomNavigation /> : null}
         </View>
       </View>

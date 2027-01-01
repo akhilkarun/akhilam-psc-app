@@ -12,7 +12,7 @@ import {
   resolveNotificationHref,
 } from '../src/services/pushNotificationManager';
 import { reverbClient } from '../src/services/reverbClient';
-import { useAppStore } from '../src/store/appStore';
+import { useAppTheme } from '../src/theme';
 import { useAudioPlayerStore } from '../src/stores/audioPlayerStore';
 import { useAuthStore } from '../src/stores/authStore';
 import { useBootstrapStore } from '../src/stores/bootstrapStore';
@@ -20,7 +20,7 @@ import { useNotificationStore } from '../src/stores/notificationStore';
 
 export default function RootLayout() {
   const router = useRouter();
-  const dark = useAppStore((state) => state.dark);
+  const { dark } = useAppTheme();
   const maintenance = useBootstrapStore((state) => state.maintenance);
   const versionStatus = useBootstrapStore((state) => state.versionStatus);
   const initializeBootstrap = useBootstrapStore((state) => state.initializeBootstrap);
