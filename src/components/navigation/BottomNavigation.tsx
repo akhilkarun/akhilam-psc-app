@@ -5,12 +5,13 @@ import { BOTTOM_NAV_TABS, type BottomTabConfig } from '../../config/navigation';
 import { isValidScreenId } from '../../config/routes';
 import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
+import { runGuardedNavigation } from '../../utils/actionGuard';
 import { DashboardIcon } from '../dashboard/DashboardIcons';
 
 const TAB_PATH_PREFIXES: Record<BottomTabConfig['id'], readonly string[]> = {
   home: ['/psc-alerts'],
-  learn: ['/exams', '/topics', '/classes'],
-  practice: ['/pyq', '/daily-quiz', '/topic-quiz', '/bookmarks'],
+  learn: ['/learn', '/exams', '/subjects', '/topics', '/classes'],
+  practice: ['/practice', '/daily-quiz', '/topic-quiz', '/bookmarks'],
   community: ['/community'],
   profile: ['/profile', '/subscription'],
 };
@@ -34,15 +35,15 @@ function isTabActive(tab: BottomTabConfig, pathname: string): boolean {
 }
 
 /**
- * Floating Liquid Glass 2026 bottom navigation pill.
- * Respects safe-area insets, keeps consistent sizing across all tab screens,
- * and uses translucent glass surface with crisp specular highlight.
+ * Floating Frosted Liquid Glass bottom navigation dock.
+ * Adapts glass tint, luminous top specular highlight, and active pill
+ * automatically across Malabar Teal, Academic Navy, and Kerala Forest.
  */
 export function BottomNavigation() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { dark, colors, interaction, radius, shadows } = useAppTheme();
+  const { colors, interaction, shadows } = useAppTheme();
   const { t } = useTranslation();
 
   return (
@@ -61,18 +62,16 @@ export function BottomNavigation() {
           styles.pill,
           shadows.navPill,
           {
-            borderRadius: radius.nav,
             backgroundColor: colors.navFill,
-            borderColor: colors.glassBorderSubtle,
+            borderColor: colors.glassBorder,
             borderTopColor: colors.glassHighlight,
           },
         ]}
       >
         {BOTTOM_NAV_TABS.map((tab) => {
           const active = isTabActive(tab, pathname);
-          const activeColor = colors.accentText;
-          const inactiveColor = colors.inkSecondary;
           const label = t(tab.labelKey);
+          const iconColor = active ? colors.navActiveText : colors.navInactiveText;
 
           return (
             <Pressable
@@ -82,33 +81,32 @@ export function BottomNavigation() {
               accessibilityLabel={label}
               onPress={() => {
                 if (pathname !== tab.route) {
-                  router.push(tab.route);
+                  runGuardedNavigation(() => router.push(tab.route), tab.route);
                 }
               }}
               style={({ pressed }) => [
                 styles.tab,
                 {
+                  opacity: pressed ? 0.78 : 1,
                   transform: [{ scale: pressed ? interaction.pressScale : 1 }],
                 },
               ]}
             >
               <View
                 style={[
-                  styles.iconPill,
+                  styles.iconWrap,
                   {
-                    backgroundColor: active
-                      ? dark
-                        ? 'rgba(99,102,241,0.24)'
-                        : 'rgba(79,70,229,0.12)'
-                      : 'transparent',
+                    backgroundColor: active ? colors.navActiveBg : 'transparent',
+                    borderColor: active ? colors.glassBorder : 'transparent',
+                    borderWidth: active ? 1 : 0,
                   },
                 ]}
               >
                 <DashboardIcon
                   name={tab.icon}
-                  color={active ? activeColor : inactiveColor}
+                  color={iconColor}
                   size={20}
-                  strokeWidth={active ? 2.25 : 1.85}
+                  strokeWidth={active ? 2.25 : 1.75}
                 />
               </View>
               <Text
@@ -116,8 +114,8 @@ export function BottomNavigation() {
                 style={[
                   styles.label,
                   {
-                    color: active ? activeColor : inactiveColor,
-                    fontWeight: active ? '800' : '600',
+                    color: iconColor,
+                    fontWeight: active ? '700' : '500',
                   },
                 ]}
               >
@@ -137,24 +135,26 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   pill: {
+    borderRadius: 28,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingVertical: 7,
+    paddingTop: 6,
+    paddingBottom: 6,
     paddingHorizontal: 6,
-    minHeight: 62,
+    minHeight: 60,
   },
   tab: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
   },
-  iconPill: {
+  iconWrap: {
     paddingHorizontal: 14,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: 999,
   },
   label: {

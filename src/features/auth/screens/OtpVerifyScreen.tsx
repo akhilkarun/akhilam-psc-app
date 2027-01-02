@@ -172,7 +172,7 @@ export function OtpVerifyScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.root, { backgroundColor: dark ? colors.canvas : '#F7F9FC' }]}
+      style={[styles.root, { backgroundColor: colors.canvas }]}
       edges={['top', 'bottom', 'left', 'right']}
     >
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -194,7 +194,7 @@ export function OtpVerifyScreen() {
         >
           <Card style={{ gap: spacing.md }}>
             <View style={{ gap: 4 }}>
-              <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F' }]}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
                 {t('auth.otpCardTitle')}
               </Text>
               <View style={styles.sentRow}>
@@ -206,7 +206,7 @@ export function OtpVerifyScreen() {
                 </Text>
                 <Text style={{ color: colors.secondary, fontSize: 12 }}>·</Text>
                 <Pressable accessibilityRole="link" onPress={() => router.replace(changeRoute)}>
-                  <Text style={{ color: '#1B439B', fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>
                     {t('auth.otpChangeContact')}
                   </Text>
                 </Pressable>
@@ -219,10 +219,10 @@ export function OtpVerifyScreen() {
                 const borderColor = errorMsg
                   ? colors.crimson
                   : isFocused || digit
-                    ? '#1B439B'
+                    ? colors.primary
                     : dark
                       ? colors.border
-                      : '#DCE3EC';
+                      : colors.border;
 
                 return (
                   <TextInput
@@ -250,7 +250,7 @@ export function OtpVerifyScreen() {
                           : dark
                             ? colors.surface
                             : '#FFFFFF',
-                        color: dark ? colors.text : '#17105F',
+                        color: colors.text,
                       },
                     ]}
                   />
@@ -264,7 +264,7 @@ export function OtpVerifyScreen() {
               <View
                 accessibilityRole="alert"
                 style={{
-                  backgroundColor: verified ? colors.successBg : '#EEF4FF',
+                  backgroundColor: verified ? colors.successBg : colors.primarySoft,
                   borderColor: verified ? colors.successBorder : '#C7D7FE',
                   borderWidth: 1,
                   borderRadius: radius.md,
@@ -273,7 +273,7 @@ export function OtpVerifyScreen() {
               >
                 <Text
                   style={{
-                    color: verified ? colors.successText : '#1B439B',
+                    color: verified ? colors.successText : colors.primary,
                     fontSize: 12,
                     fontWeight: '700',
                   }}
@@ -293,7 +293,7 @@ export function OtpVerifyScreen() {
               >
                 <Text
                   style={{
-                    color: cooldown > 0 ? colors.secondary : '#1B439B',
+                    color: cooldown > 0 ? colors.secondary : colors.primary,
                     fontSize: 12,
                     fontWeight: '700',
                   }}

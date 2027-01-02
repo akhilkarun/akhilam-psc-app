@@ -282,7 +282,7 @@ export function ChooseExamsScreen() {
                 ]}
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.tagBadge, { backgroundColor: isSelected ? '#17105F' : '#109CB0' }]}>
+                  <View style={[styles.tagBadge, { backgroundColor: isSelected ? colors.primary : colors.secondaryBrand }]}>
                     <Text style={styles.tagText} numberOfLines={1}>
                       {badge}
                     </Text>
@@ -315,7 +315,7 @@ export function ChooseExamsScreen() {
                   </View>
                 </View>
 
-                <Text style={[styles.examTitle, { color: dark ? colors.text : '#17105F' }]} numberOfLines={2}>
+                <Text style={[styles.examTitle, { color: colors.text }]} numberOfLines={2}>
                   {title}
                 </Text>
 
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#17105F',
+    backgroundColor: '#1E49B6',
     alignItems: 'center',
     justifyContent: 'center',
   },

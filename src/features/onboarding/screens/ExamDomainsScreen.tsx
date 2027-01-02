@@ -231,7 +231,7 @@ export function ExamDomainsScreen() {
                           ? colors.surface
                           : '#FFFFFF',
                       borderColor: isSelected
-                        ? '#17105F'
+                        ? colors.primary
                         : dark
                           ? colors.border
                           : '#E2E8F0',
@@ -254,7 +254,7 @@ export function ExamDomainsScreen() {
                   <Text
                     style={[
                       styles.catTitle,
-                      { color: dark ? colors.text : '#17105F' },
+                      { color: colors.text },
                     ]}
                     numberOfLines={2}
                   >
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#17105F',
+    backgroundColor: '#1E49B6',
     alignItems: 'center',
     justifyContent: 'center',
   },

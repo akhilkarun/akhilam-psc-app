@@ -130,7 +130,7 @@ export function CommunityScreen() {
       label: language === 'ml' ? 'ടോപ്പ് റാങ്കുകൾ' : 'Leaderboard',
       sub: 'Weekly & all-time',
       icon: Trophy,
-      color: '#7C3AED',
+      color: colors.accent,
       bg: dark ? '#2E1065' : '#F5F3FF',
       route: '/community/leaderboard',
     },
@@ -151,7 +151,7 @@ export function CommunityScreen() {
         contentContainerStyle={{ padding: spacing.md, gap: 14, flexGrow: 1, paddingBottom: 28 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
       >
-        <LinearGradient colors={['#17105F', '#251B8C']} style={styles.hero}>
+        <LinearGradient colors={[colors.buttonPrimaryBg, colors.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900' }}>{t('community.homeTitle')}</Text>
             <Text style={{ color: '#BFDBFE', fontSize: 12 }}>
@@ -164,8 +164,8 @@ export function CommunityScreen() {
               <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>Ask Doubt</Text>
             </Pressable>
             <Pressable onPress={() => setInviteOpen(true)} style={styles.heroBtn}>
-              <QrCode size={14} color="#17105F" />
-              <Text style={{ color: '#17105F', fontSize: 11, fontWeight: '800' }}>Invite Code</Text>
+              <QrCode size={14} color={colors.primary} />
+              <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '800' }}>Invite Code</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/community/discover' as Href)} style={[styles.heroBtn, { backgroundColor: '#FF8200' }]}>
               <Compass size={14} color="#FFFFFF" />
@@ -285,7 +285,7 @@ export function CommunityScreen() {
             <Card style={{ gap: 10 }}>
               {topContributors.slice(0, 3).map((entry) => (
                 <View key={entry.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={[styles.rankBadge, { backgroundColor: entry.rank === 1 ? '#FF8200' : '#17105F' }]}>
+                  <View style={[styles.rankBadge, { backgroundColor: entry.rank === 1 ? colors.accent : colors.primary }]}>
                     <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>#{entry.rank}</Text>
                   </View>
                   <View style={{ flex: 1 }}>

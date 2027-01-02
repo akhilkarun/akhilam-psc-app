@@ -23,16 +23,18 @@ export const BOTTOM_NAV_TABS: readonly BottomTabConfig[] = [
   {
     id: 'learn',
     labelKey: 'dashboard.navLearn',
-    route: '/J1' as Href,
+    route: '/learn' as Href,
     icon: 'learn',
     activeScreens: ['D1', 'D7', 'H1', 'H5', 'I1', 'I2', 'I5', 'J1', 'J7'],
+    matchPath: '/learn',
   },
   {
     id: 'practice',
     labelKey: 'dashboard.navPractice',
-    route: '/E1' as Href,
+    route: '/practice' as Href,
     icon: 'practice',
-    activeScreens: ['E1', 'E5', 'E7', 'E10', 'F1', 'F5', 'F16', 'G1', 'G14', 'G23'],
+    activeScreens: ['F1', 'F5', 'F16', 'G1', 'G14', 'G23'],
+    matchPath: '/practice',
   },
   {
     id: 'community',

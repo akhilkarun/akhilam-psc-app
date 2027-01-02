@@ -63,7 +63,11 @@ export const dailyQuizApiService = {
   ): Promise<DailyQuizSubmitResult> {
     const res = await apiRequest<ApiSuccessEnvelope<DailyQuizSubmitResult>>(
       `/api/v1/daily-quiz/${dailyQuizId}/submit`,
-      { method: 'POST', body: payload },
+      {
+        method: 'POST',
+        idempotencyKey: `daily-submit-${dailyQuizId}`,
+        body: payload,
+      },
     );
     return res.data;
   },

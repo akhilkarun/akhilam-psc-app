@@ -11,8 +11,10 @@ import {
   registerExpoPushTokenWithBackend,
   resolveNotificationHref,
 } from '../src/services/pushNotificationManager';
+import { activityTracker } from '../src/services/activityTrackerService';
 import { reverbClient } from '../src/services/reverbClient';
 import { useAppTheme } from '../src/theme';
+import { useActivityStore } from '../src/stores/activityStore';
 import { useAudioPlayerStore } from '../src/stores/audioPlayerStore';
 import { useAuthStore } from '../src/stores/authStore';
 import { useBootstrapStore } from '../src/stores/bootstrapStore';
@@ -20,7 +22,7 @@ import { useNotificationStore } from '../src/stores/notificationStore';
 
 export default function RootLayout() {
   const router = useRouter();
-  const { dark } = useAppTheme();
+  const { statusBarStyle } = useAppTheme();
   const maintenance = useBootstrapStore((state) => state.maintenance);
   const versionStatus = useBootstrapStore((state) => state.versionStatus);
   const initializeBootstrap = useBootstrapStore((state) => state.initializeBootstrap);
@@ -37,11 +39,15 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!isAuthenticated || isGuest || !userId) {
+      activityTracker.stop().catch(() => undefined);
+      useActivityStore.getState().reset();
       reverbClient.disconnect();
       useNotificationStore.getState().reset();
       useAudioPlayerStore.getState().stop();
       return undefined;
     }
+
+    activityTracker.start().catch(() => undefined);
 
     registerExpoPushTokenWithBackend().catch(() => undefined);
     notificationApiService
@@ -86,6 +92,7 @@ export default function RootLayout() {
     const responseSub = Notifications.addNotificationResponseReceivedListener(handleResponse);
 
     return () => {
+      activityTracker.stop().catch(() => undefined);
       unsubscribeReverb();
       receivedSub.remove();
       responseSub.remove();
@@ -109,7 +116,7 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={statusBarStyle} />
       <RecommendedUpdateBanner />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
     </>

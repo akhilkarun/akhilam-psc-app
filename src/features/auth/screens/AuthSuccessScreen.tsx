@@ -64,7 +64,7 @@ export function AuthSuccessScreen() {
           <Text style={styles.checkIcon}>✓</Text>
         </View>
 
-        <Text style={[styles.title, { color: dark ? colors.text : '#17105F' }]}>
+        <Text style={[styles.title, { color: colors.text }]}>
           {t('onboarding.setupCompleteTitle')}
         </Text>
         <Text style={[styles.welcomeLine, { color: dark ? colors.cobalt : '#109CB0' }]}>
@@ -72,7 +72,7 @@ export function AuthSuccessScreen() {
         </Text>
         <Text style={[styles.description, { color: colors.secondary }]}>
           {t('onboarding.setupSummaryReady')}{' '}
-          <Text style={{ color: dark ? colors.text : '#17105F', fontWeight: '800' }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>
             {primaryExam?.short_name ?? primaryExamDisplay}
           </Text>
         </Text>
@@ -81,8 +81,8 @@ export function AuthSuccessScreen() {
           style={[
             styles.summaryCard,
             {
-              backgroundColor: dark ? colors.surface : '#F7F9FC',
-              borderColor: dark ? colors.border : '#DCE3EC',
+              backgroundColor: colors.surfaceSubtle,
+              borderColor: colors.border,
             },
           ]}
         >
@@ -90,7 +90,7 @@ export function AuthSuccessScreen() {
             <Text style={[styles.summaryKey, { color: colors.secondary }]}>
               {t('onboarding.summaryPrimaryExam')}
             </Text>
-            <Text style={[styles.summaryVal, { color: dark ? colors.text : '#17105F' }]}>
+            <Text style={[styles.summaryVal, { color: colors.text }]}>
               {primaryExamDisplay}
             </Text>
           </View>
@@ -99,7 +99,7 @@ export function AuthSuccessScreen() {
             <Text style={[styles.summaryKey, { color: colors.secondary }]}>
               {t('onboarding.summaryTargetExams')}
             </Text>
-            <Text style={[styles.summaryVal, { color: dark ? colors.text : '#17105F' }]}>
+            <Text style={[styles.summaryVal, { color: colors.text }]}>
               {selectedExamIds.length} {t('onboarding.summarySelectedSuffix')}
             </Text>
           </View>
@@ -108,7 +108,7 @@ export function AuthSuccessScreen() {
             <Text style={[styles.summaryKey, { color: colors.secondary }]}>
               {t('onboarding.summaryDistrictGoal')}
             </Text>
-            <Text style={[styles.summaryVal, { color: dark ? colors.text : '#17105F' }]}>
+            <Text style={[styles.summaryVal, { color: colors.text }]}>
               {districtDisplay} · {dailyGoalMinutes} {t('onboarding.summaryMinPerDay')}
             </Text>
           </View>

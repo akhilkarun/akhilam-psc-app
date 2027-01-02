@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Image,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,6 +13,7 @@ import {
 import { type Href, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowRight,
   Bell,
@@ -30,12 +33,15 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '../components/feedback/StateViews';
 import { QuickAccessGrid } from '../components/dashboard/QuickAccessGrid';
 import { GlassScreen } from '../components/glass';
-import { Card, PrimaryButton } from '../components/ui/AppPrimitives';
+import { AppLogo, Card, PrimaryButton } from '../components/ui/AppPrimitives';
+
+const HERO_BG = require('../../assets/home-hero-bg.jpg');
 import {
   dashboardApiService,
   type DashboardPayload,
 } from '../features/dashboard/services/dashboardApiService';
 import { useTranslation } from '../i18n';
+import { useActivityStore } from '../stores/activityStore';
 import { useFeatureConfigStore } from '../stores/featureConfigStore';
 import { useNotificationStore } from '../stores/notificationStore';
 import { useAppTheme } from '../theme';
@@ -43,6 +49,7 @@ import type { ApiError } from '../types';
 
 export function DashboardScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { dark, colors, gradients, interaction, radius, shadows, spacing } = useAppTheme();
   const { t } = useTranslation();
   const featureFlags = useFeatureConfigStore((state) => state.flags);
@@ -57,6 +64,9 @@ export function DashboardScreen() {
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const storeUnreadCount = useNotificationStore((s) => s.unreadCount);
   const setStoreUnreadCount = useNotificationStore((s) => s.setUnreadCount);
+  const liveActiveMinutes = useActivityStore((s) => s.activeUsageMinutes);
+  const liveStreakDays = useActivityStore((s) => s.currentStreakDays);
+  const liveDailyGoal = useActivityStore((s) => s.dailyGoalMinutes);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsList, setNotificationsList] = useState<
     Array<{ id: string; title: string; body: string; created_at: string; read_at: string | null }>
@@ -135,18 +145,24 @@ export function DashboardScreen() {
     );
   }
 
-  const goalPct = Math.min(100, Math.max(0, dashboard?.stats.daily_goal_completion_pct ?? 0));
+  const dailyGoalMinutes = dashboard?.stats.daily_goal_minutes ?? liveDailyGoal ?? 30;
+  const activeTodayMinutes = Math.max(dashboard?.stats.studied_today_minutes ?? 0, liveActiveMinutes);
+  const goalPct = dailyGoalMinutes > 0
+    ? Math.min(100, Math.max(0, Math.round((activeTodayMinutes / dailyGoalMinutes) * 100)))
+    : 0;
+  const remainingMinutes = Math.max(0, dailyGoalMinutes - activeTodayMinutes);
+  const displayStreak = Math.max(dashboard?.stats.streak_days ?? 0, liveStreakDays);
   const unread = storeUnreadCount || unreadCount;
 
   return (
     <GlassScreen>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style="light" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { padding: spacing.lg, gap: 18, paddingBottom: 32 },
+          { paddingBottom: 32 },
         ]}
         refreshControl={
           <RefreshControl
@@ -157,152 +173,285 @@ export function DashboardScreen() {
           />
         }
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerIdentity}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => navigate('/D1' as Href)}
-              style={({ pressed }) => [
-                styles.examPill,
-                {
-                  backgroundColor: colors.glassFillStrong,
-                  borderColor: colors.glassBorderSubtle,
-                  borderTopColor: colors.glassHighlight,
-                  transform: [{ scale: pressed ? interaction.pressScale : 1 }],
-                },
-              ]}
-            >
-              <Target size={13} color={colors.accentText} strokeWidth={2} />
-              <Text
-                numberOfLines={1}
-                style={[styles.examPillText, { color: colors.accentText }]}
-              >
-                {dashboard?.target_label ?? 'AKHILAM PSC'}
-              </Text>
-              <ChevronDown size={13} color={colors.accentText} strokeWidth={2} />
-            </Pressable>
-            <Text numberOfLines={1} style={[styles.studentName, { color: colors.ink }]}>
-              {dashboard?.greeting_name ?? 'Student'}
-            </Text>
+        {/* Full-bleed Hero Artwork Banner + Real Frosted Glass Daily Study Goal */}
+        <View style={{ width: '100%', backgroundColor: '#0B2252', overflow: 'hidden' }}>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Image
+              source={HERO_BG}
+              resizeMode="cover"
+              style={{ width: '100%', height: '100%' }}
+              accessibilityIgnoresInvertColors
+            />
           </View>
+          {/* Smooth bottom fade into active theme canvas */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(11,34,82,0.16)', 'rgba(11,34,82,0.06)', 'rgba(18,45,107,0.34)', colors.canvas]}
+            locations={[0, 0.55, 0.84, 1]}
+            style={StyleSheet.absoluteFill}
+          />
 
-          <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Search"
-              onPress={() => navigate('/C11' as Href)}
-              style={({ pressed }) => [
-                styles.iconBtn,
-                shadows.card,
-                {
-                  backgroundColor: colors.glassFillStrong,
-                  borderColor: colors.glassBorderSubtle,
-                  borderTopColor: colors.glassHighlight,
-                  transform: [{ scale: pressed ? interaction.pressScale : 1 }],
-                },
-              ]}
-            >
-              <Search size={18} color={colors.ink} strokeWidth={2} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-              onPress={handleOpenNotifications}
-              style={({ pressed }) => [
-                styles.iconBtn,
-                shadows.card,
-                {
-                  backgroundColor: colors.glassFillStrong,
-                  borderColor: colors.glassBorderSubtle,
-                  borderTopColor: colors.glassHighlight,
-                  transform: [{ scale: pressed ? interaction.pressScale : 1 }],
-                },
-              ]}
-            >
-              <Bell size={18} color={colors.ink} strokeWidth={2} />
-              {unread > 0 ? (
-                <View style={styles.unreadBadge}>
-                  <Text style={styles.unreadBadgeText}>
-                    {unread > 9 ? '9+' : unread}
+          <View
+            style={{
+              paddingHorizontal: spacing.lg,
+              paddingTop: Math.max(insets.top + 8, 22),
+              paddingBottom: 16,
+              gap: 14,
+            }}
+          >
+            {/* Brand Top Bar */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 }}>
+                <AppLogo size={38} />
+                <View>
+                  <Text
+                    style={{
+                      fontSize: 16.5,
+                      fontWeight: '800',
+                      letterSpacing: 0.3,
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    AKHILAM <Text style={{ color: '#FFB84D' }}>PSC</Text>
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 9.5,
+                      fontWeight: '700',
+                      letterSpacing: 1.8,
+                      color: 'rgba(255,255,255,0.86)',
+                      marginTop: -1,
+                    }}
+                  >
+                    LEARNING APP
                   </Text>
                 </View>
-              ) : null}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Profile"
-              onPress={() => navigate('/L1' as Href)}
-              style={({ pressed }) => [
-                styles.avatarOuter,
-                shadows.accentGlow,
-                { transform: [{ scale: pressed ? interaction.pressScale : 1 }] },
-              ]}
-            >
-              <LinearGradient
-                colors={gradients.primaryButton}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.avatarBtn}
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Search"
+                  onPress={() => navigate('/C11' as Href)}
+                  style={({ pressed }) => ({
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    borderColor: 'rgba(255,255,255,0.34)',
+                    transform: [{ scale: pressed ? interaction.pressScale : 1 }],
+                  })}
+                >
+                  <Search size={17} color="#FFFFFF" strokeWidth={2.1} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Notifications"
+                  onPress={handleOpenNotifications}
+                  style={({ pressed }) => ({
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    borderWidth: 1,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    borderColor: 'rgba(255,255,255,0.34)',
+                    transform: [{ scale: pressed ? interaction.pressScale : 1 }],
+                  })}
+                >
+                  <Bell size={17} color="#FFFFFF" strokeWidth={2.1} />
+                  {unread > 0 ? (
+                    <View style={styles.unreadBadge}>
+                      <Text style={styles.unreadBadgeText}>
+                        {unread > 9 ? '9+' : unread}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Greeting opposite clean graduation cap & books illustration */}
+            <View style={{ maxWidth: '60%', gap: 2, minHeight: 112, justifyContent: 'center' }}>
+              <Text style={{ color: 'rgba(255,255,255,0.92)', fontSize: 14, fontWeight: '600' }}>
+                {new Date().getHours() < 12
+                  ? 'Good Morning'
+                  : new Date().getHours() < 17
+                    ? 'Good Afternoon'
+                    : 'Good Evening'}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: '#FFFFFF',
+                  fontSize: 26,
+                  fontWeight: '800',
+                  letterSpacing: -0.4,
+                }}
               >
-                <Text style={styles.avatarText}>
-                  {(dashboard?.greeting_name ?? 'A').slice(0, 2).toUpperCase()}
+                {dashboard?.greeting_name ?? 'Student'}
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 13, lineHeight: 18 }}>
+                Let’s continue your{'\n'}PSC preparation
+              </Text>
+            </View>
+
+            {/* Crisp Frosted Liquid Glass Daily Study Goal Card */}
+            <LinearGradient
+              colors={['rgba(12,35,88,0.72)', 'rgba(24,62,150,0.62)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                borderRadius: 22,
+                padding: 16,
+                gap: 12,
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.34)',
+                borderTopColor: 'rgba(255,255,255,0.62)',
+              }}
+            >
+              <View style={styles.heroTopRow}>
+                <View style={{ gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Target size={15} color="#FFB84D" strokeWidth={2.3} />
+                    <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' }}>
+                      Daily Study Goal
+                    </Text>
+                  </View>
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 28,
+                      fontWeight: '800',
+                      letterSpacing: -0.5,
+                      fontVariant: ['tabular-nums'],
+                    }}
+                  >
+                    {activeTodayMinutes}
+                    <Text style={{ color: 'rgba(255,255,255,0.82)', fontSize: 18, fontWeight: '600' }}>
+                      {' '}/ {dailyGoalMinutes} min
+                    </Text>
+                  </Text>
+                </View>
+
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
+                    paddingHorizontal: 11,
+                    paddingVertical: 6,
+                    borderRadius: radius.pill,
+                    backgroundColor: 'rgba(255,255,255,0.18)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.36)',
+                  }}
+                >
+                  <Flame size={14} color="#FFB84D" strokeWidth={2.3} />
+                  <Text style={{ color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' }}>
+                    {displayStreak}d streak
+                  </Text>
+                </View>
+              </View>
+
+              <View
+                style={{
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: 'rgba(255,255,255,0.24)',
+                  overflow: 'hidden',
+                }}
+              >
+                <View
+                  style={{
+                    height: '100%',
+                    width: `${Math.max(goalPct, 2)}%`,
+                    borderRadius: 4,
+                    backgroundColor: '#FFB84D',
+                  }}
+                />
+              </View>
+
+              <View style={styles.heroBottomRow}>
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontSize: 12.5,
+                    fontWeight: '600',
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {goalPct}% · {remainingMinutes > 0 ? `${remainingMinutes}m left` : 'Goal complete'}
                 </Text>
-              </LinearGradient>
-            </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => navigate('/D7' as Href)}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingHorizontal: 15,
+                    paddingVertical: 9,
+                    borderRadius: radius.pill,
+                    backgroundColor: '#FFFFFF',
+                    opacity: pressed ? 0.9 : 1,
+                    transform: [{ scale: pressed ? interaction.pressScale : 1 }],
+                  })}
+                >
+                  <Text style={{ color: '#C25900', fontSize: 12.5, fontWeight: '800' }}>
+                    Continue Studying
+                  </Text>
+                  <ArrowRight size={14} color="#C25900" strokeWidth={2.4} />
+                </Pressable>
+              </View>
+            </LinearGradient>
           </View>
         </View>
 
-        {/* Daily Study Goal Hero Card */}
-        <LinearGradient
-          colors={['#312E81', '#4F46E5', '#0E7490']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.heroCard, shadows.accentGlow]}
-        >
-          <View pointerEvents="none" style={styles.heroGlowOrb} />
-          <View style={styles.heroTopRow}>
-            <View style={{ gap: 3 }}>
-              <Text style={styles.heroEyebrow}>DAILY STUDY GOAL</Text>
-              <Text style={styles.heroMetric}>
-                {dashboard?.stats.studied_today_minutes ?? 0}
-                <Text style={styles.heroMetricMuted}>
-                  {' '}/ {dashboard?.stats.daily_goal_minutes ?? 30} min
-                </Text>
-              </Text>
+        {/* Padded Content Area below Hero */}
+        <View style={{ paddingHorizontal: spacing.lg, gap: 18 }}>
+          {/* Active Target Exam Switcher Strip */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Switch target examination"
+            onPress={() => navigate('/D1' as Href)}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingHorizontal: 13,
+              paddingVertical: 9,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              backgroundColor: colors.glassFillStrong,
+              borderColor: colors.glassBorder,
+              borderTopColor: colors.glassHighlight,
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <View
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 8,
+                backgroundColor: colors.primarySoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Target size={14} color={colors.primary} strokeWidth={2.2} />
             </View>
-            <View style={styles.streakPill}>
-              <Flame size={14} color="#FBBF24" strokeWidth={2.2} />
-              <Text style={styles.streakText}>
-                {dashboard?.stats.streak_days ?? 0}d streak
-              </Text>
-            </View>
-          </View>
+            <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: 13, fontWeight: '700' }}>
+              {dashboard?.target_label ?? 'Select Target Exam'}
+            </Text>
+            <ChevronDown size={16} color={colors.secondary} strokeWidth={2} />
+          </Pressable>
 
-          <View style={{ gap: 10 }}>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${goalPct}%` }]} />
-            </View>
-            <View style={styles.heroBottomRow}>
-              <Text style={styles.heroPctText}>
-                {goalPct}% completed today
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => navigate('/D7' as Href)}
-                style={({ pressed }) => [
-                  styles.heroCta,
-                  { transform: [{ scale: pressed ? interaction.pressScale : 1 }] },
-                ]}
-              >
-                <Text style={styles.heroCtaText}>Continue Studying</Text>
-                <ArrowRight size={14} color="#312E81" strokeWidth={2.2} />
-              </Pressable>
-            </View>
-          </View>
-        </LinearGradient>
-
-        <QuickAccessGrid onNavigate={navigate} />
+          <QuickAccessGrid onNavigate={navigate} />
 
         {/* Continue Learning */}
         <View style={{ gap: 10 }}>
@@ -334,10 +483,10 @@ export function DashboardScreen() {
                 onPress={() => navigate('/F1' as Href)}
                 style={({ pressed }) => [
                   styles.learningRow,
-                  shadows.card,
+                  Platform.OS === 'ios' ? shadows.card : null,
                   {
                     backgroundColor: colors.glassFillStrong,
-                    borderColor: colors.glassBorderSubtle,
+                    borderColor: colors.glassBorder,
                     borderTopColor: colors.glassHighlight,
                     transform: [{ scale: pressed ? interaction.pressScale : 1 }],
                   },
@@ -346,10 +495,10 @@ export function DashboardScreen() {
                 <View
                   style={[
                     styles.rowIconBadge,
-                    { backgroundColor: dark ? 'rgba(99,102,241,0.18)' : 'rgba(79,70,229,0.10)' },
+                    { backgroundColor: colors.primarySoft },
                   ]}
                 >
-                  <BookOpen size={18} color={colors.accentText} strokeWidth={2} />
+                  <BookOpen size={18} color={colors.primary} strokeWidth={2} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text numberOfLines={2} style={[styles.learningTitle, { color: colors.ink }]}>
@@ -369,24 +518,24 @@ export function DashboardScreen() {
 
         {/* Daily Quiz */}
         {dailyQuizEnabled ? (
-          <Card style={{ borderLeftWidth: 4, borderLeftColor: colors.streak, gap: 10 }}>
+          <Card style={{ gap: 10, borderColor: colors.primaryBorder }}>
             <View style={styles.heroTopRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                <View style={[styles.miniIconBadge, { backgroundColor: dark ? colors.warningBg : 'rgba(234,88,12,0.12)' }]}>
-                  <Brain size={15} color={colors.streak} strokeWidth={2} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={[styles.miniIconBadge, { backgroundColor: colors.accentSoft }]}>
+                  <Brain size={15} color={colors.accent} strokeWidth={2} />
                 </View>
-                <Text style={{ color: colors.streak, fontSize: 11, fontWeight: '800', letterSpacing: 0.4 }}>
+                <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>
                   DAILY QUIZ
                 </Text>
               </View>
               {dashboard?.daily_quiz?.available ? (
-                <Text style={{ color: colors.inkSecondary, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                  {dashboard.daily_quiz.question_count ?? 10} Qs •{' '}
+                <Text style={{ color: colors.inkSecondary, fontSize: 11.5, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                  {dashboard.daily_quiz.question_count ?? 10} Qs ·{' '}
                   {Math.round((dashboard.daily_quiz.duration_sec ?? 600) / 60)}m
                 </Text>
               ) : null}
             </View>
-            <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '800' }}>
+            <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '700' }}>
               {dashboard?.daily_quiz?.available
                 ? dashboard.daily_quiz.title || 'Today’s Daily Quiz'
                 : 'No Daily Quiz Scheduled Today'}
@@ -394,38 +543,80 @@ export function DashboardScreen() {
             {dashboard?.daily_quiz?.available ? (
               <PrimaryButton
                 label={dashboard.daily_quiz.attempted ? 'View Daily Quiz' : 'Start Daily Quiz'}
-                variant="secondary"
                 onPress={() => navigate('/daily-quiz' as Href)}
               />
             ) : null}
           </Card>
         ) : null}
 
-        {/* Statistics */}
+        {/* Statistics — Clean Solid-Safe Glass 3-Column Tiles */}
         <View style={{ gap: 10 }}>
           <Text style={[styles.sectionTitle, { color: colors.ink }]}>Learning Statistics</Text>
-          <View style={styles.statsRow}>
-            <Card style={[styles.statTile, { backgroundColor: dark ? colors.infoBg : 'rgba(79,70,229,0.08)', borderColor: colors.infoBorder }]}>
-              <CheckCircle2 size={18} color={colors.accentText} strokeWidth={2} />
-              <Text style={[styles.statValue, { color: colors.accentText }]}>
+          <View
+            style={{
+              flexDirection: 'row',
+              backgroundColor: colors.surface,
+              borderColor: colors.glassBorder,
+              borderTopColor: colors.glassHighlight,
+              borderWidth: 1,
+              borderRadius: radius.lg,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                paddingVertical: 16,
+                gap: 5,
+                borderRightWidth: StyleSheet.hairlineWidth,
+                borderRightColor: colors.divider,
+              }}
+            >
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <CheckCircle2 size={17} color={colors.primary} strokeWidth={2.1} />
+              </View>
+              <Text style={[styles.statValue, { color: colors.primary }]}>
                 {dashboard?.stats.questions_attempted ?? 0}
               </Text>
-              <Text style={{ color: colors.inkSecondary, fontSize: 11, fontWeight: '600' }}>Attempted</Text>
-            </Card>
-            <Card style={[styles.statTile, { backgroundColor: dark ? colors.successBg : 'rgba(5,150,105,0.08)', borderColor: colors.successBorder }]}>
-              <TrendingUp size={18} color={colors.emerald} strokeWidth={2} />
-              <Text style={[styles.statValue, { color: colors.emerald }]}>
+              <Text style={{ color: colors.secondary, fontSize: 11.5, fontWeight: '600' }}>Attempted</Text>
+            </View>
+
+            <View
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                paddingVertical: 16,
+                gap: 5,
+                borderRightWidth: StyleSheet.hairlineWidth,
+                borderRightColor: colors.divider,
+              }}
+            >
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.successBg, alignItems: 'center', justifyContent: 'center' }}>
+                <TrendingUp size={17} color={colors.success} strokeWidth={2.1} />
+              </View>
+              <Text style={[styles.statValue, { color: colors.success }]}>
                 {dashboard?.stats.accuracy_pct ?? 0}%
               </Text>
-              <Text style={{ color: colors.inkSecondary, fontSize: 11, fontWeight: '600' }}>Accuracy</Text>
-            </Card>
-            <Card style={[styles.statTile, { backgroundColor: dark ? colors.warningBg : 'rgba(234,88,12,0.08)', borderColor: colors.warningBorder }]}>
-              <Database size={18} color={colors.streak} strokeWidth={2} />
-              <Text style={[styles.statValue, { color: colors.streak }]}>
+              <Text style={{ color: colors.secondary, fontSize: 11.5, fontWeight: '600' }}>Accuracy</Text>
+            </View>
+
+            <View
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                paddingVertical: 16,
+                gap: 5,
+              }}
+            >
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Database size={17} color={colors.accent} strokeWidth={2.1} />
+              </View>
+              <Text style={[styles.statValue, { color: colors.accent }]}>
                 {dashboard?.stats.available_questions ?? 0}
               </Text>
-              <Text style={{ color: colors.inkSecondary, fontSize: 11, fontWeight: '600' }}>Questions</Text>
-            </Card>
+              <Text style={{ color: colors.secondary, fontSize: 11.5, fontWeight: '600' }}>Questions</Text>
+            </View>
           </View>
         </View>
 
@@ -502,13 +693,13 @@ export function DashboardScreen() {
                   },
                 ]}
               >
-                <View style={[styles.rowIconBadge, { backgroundColor: dark ? 'rgba(6,182,212,0.18)' : 'rgba(14,116,144,0.10)' }]}>
-                  <Newspaper size={18} color={colors.cobalt} strokeWidth={2} />
+                <View style={[styles.rowIconBadge, { backgroundColor: colors.secondaryBrandSoft }]}>
+                  <Newspaper size={18} color={colors.secondaryBrand} strokeWidth={2} />
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={{ color: colors.cobalt, fontSize: 10, fontWeight: '800', letterSpacing: 0.3 }}>
+                  <Text style={{ color: colors.secondaryBrand, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.4 }}>
                     {(item.category ?? 'CURRENT AFFAIRS').toUpperCase()}{' '}
-                    {item.published_date ? `• ${item.published_date}` : ''}
+                    {item.published_date ? `· ${item.published_date}` : ''}
                   </Text>
                   <Text style={[styles.learningTitle, { color: colors.ink }]}>{item.title}</Text>
                 </View>
@@ -530,6 +721,7 @@ export function DashboardScreen() {
             />
           </Card>
         ) : null}
+        </View>
       </ScrollView>
 
       {/* Notifications Modal */}

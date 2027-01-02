@@ -94,8 +94,8 @@ export function StudyNotesLibraryScreen() {
           onPress={() => router.push('/E7' as Href)}
           style={[styles.shortcutBtn, { backgroundColor: dark ? colors.slate100 : '#F5F3FF', borderColor: dark ? colors.border : '#DDD6FE' }]}
         >
-          <Download size={16} color="#7C3AED" strokeWidth={2.2} />
-          <Text style={{ color: '#7C3AED', fontSize: 12, fontWeight: '800' }}>Offline Packs</Text>
+          <Download size={16} color={colors.primary} strokeWidth={2.2} />
+          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '800' }}>Offline Packs</Text>
         </Pressable>
       </View>
 
@@ -150,7 +150,7 @@ export function StudyNotesLibraryScreen() {
                 : '#FFF7ED'
               : dark
                 ? colors.infoBg
-                : '#EEF4FF';
+                : colors.primarySoft;
 
             return (
               <Pressable
@@ -208,10 +208,10 @@ export function StudyNotesLibraryScreen() {
                   >
                     <Card style={styles.itemCard}>
                       <View style={[styles.iconBadge, { backgroundColor: dark ? '#2E1065' : '#F5F3FF' }]}>
-                        <Headphones size={18} color="#7C3AED" strokeWidth={2.2} />
+                        <Headphones size={18} color={colors.primary} strokeWidth={2.2} />
                       </View>
                       <View style={{ flex: 1, gap: 3 }}>
-                        <Text style={{ color: '#7C3AED', fontSize: 10, fontWeight: '800' }}>AUDIOBOOK</Text>
+                        <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}>AUDIOBOOK</Text>
                         <Text style={{ color: colors.text, fontSize: 13, fontWeight: '800' }}>{title}</Text>
                         <Text style={{ color: colors.secondary, fontSize: 11 }}>
                           {book.chapters_count ?? 0} chapters

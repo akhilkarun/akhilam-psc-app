@@ -9,6 +9,7 @@ import { useAppTheme } from '../../theme';
 import type { ApiError } from '../../types';
 import { dailyQuizApiService, type DailyQuizToday } from './services/dailyQuizApiService';
 import { mockExamApiService, type MockExamSummary } from './services/mockExamApiService';
+import { formatNegativeMark } from './utils/examScoring';
 
 export function MockTestHubScreen() {
   const router = useRouter();
@@ -100,7 +101,7 @@ export function MockTestHubScreen() {
               </Text>
               <Text style={{ color: colors.text, fontSize: 14, fontWeight: '900' }}>{title}</Text>
               <Text style={{ color: colors.secondary, fontSize: 11 }}>
-                {mock.total_questions} Qs • {mock.duration_minutes} Mins • +{mock.marks_per_question} / -{mock.negative_ratio}
+                {mock.total_questions} Qs • {mock.duration_minutes} Mins • +{mock.marks_per_question} / {formatNegativeMark(mock.marks_per_question, mock.negative_ratio)}
               </Text>
               <PrimaryButton
                 label="Start Full Exam"

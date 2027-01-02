@@ -5,6 +5,7 @@ import { SIDEBAR_NAV_SECTIONS } from '../../config/navigation';
 import { type ScreenId, screenHref } from '../../config/routes';
 import { useAppStore } from '../../store/appStore';
 import { useAppTheme } from '../../theme';
+import { runGuardedNavigation } from '../../utils/actionGuard';
 import { AppLogo } from '../ui/AppPrimitives';
 
 export function SidebarNavigation({ currentScreen }: { currentScreen: ScreenId }) {
@@ -28,7 +29,10 @@ export function SidebarNavigation({ currentScreen }: { currentScreen: ScreenId }
     >
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push(screenHref('C1'))}
+        onPress={() => {
+          const target = screenHref('C1');
+          runGuardedNavigation(() => router.push(target), target);
+        }}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -82,7 +86,11 @@ export function SidebarNavigation({ currentScreen }: { currentScreen: ScreenId }
                         key={item.screen}
                         accessibilityRole="link"
                         accessibilityState={{ selected: active }}
-                        onPress={() => router.push(screenHref(item.screen))}
+                        onPress={() => {
+                          if (item.screen === currentScreen) return;
+                          const target = screenHref(item.screen);
+                          runGuardedNavigation(() => router.push(target), target);
+                        }}
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -137,7 +145,10 @@ export function SidebarNavigation({ currentScreen }: { currentScreen: ScreenId }
       >
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push(screenHref('L1'))}
+          onPress={() => {
+            const target = screenHref('L1');
+            runGuardedNavigation(() => router.push(target), target);
+          }}
           style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}
         >
           <Text style={{ color: colors.text, fontSize: 11, fontWeight: '700' }}>Profile & Settings</Text>
@@ -145,8 +156,11 @@ export function SidebarNavigation({ currentScreen }: { currentScreen: ScreenId }
         <Pressable
           accessibilityRole="button"
           onPress={() => {
-            logoutDemo();
-            router.push(screenHref('B1'));
+            const target = screenHref('B1');
+            runGuardedNavigation(() => {
+              logoutDemo();
+              router.push(target);
+            }, target);
           }}
           style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}
         >

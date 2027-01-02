@@ -53,7 +53,7 @@ export const QUICK_ACCESS_ITEMS: readonly QuickAccessItem[] = [
     icon: 'newspaper',
     tint: '#2563EB',
     bgTint: 'rgba(37,99,235,0.11)',
-    route: '/C6' as Href,
+    route: '/current-affairs' as Href,
   },
   {
     id: 'daily-quiz',
@@ -61,7 +61,7 @@ export const QUICK_ACCESS_ITEMS: readonly QuickAccessItem[] = [
     icon: 'zap',
     tint: '#EA580C',
     bgTint: 'rgba(234,88,12,0.11)',
-    route: '/G6' as Href,
+    route: '/daily-quiz' as Href,
   },
   {
     id: 'my-courses',
@@ -77,7 +77,7 @@ export const QUICK_ACCESS_ITEMS: readonly QuickAccessItem[] = [
     icon: 'bookmark',
     tint: '#E11D48',
     bgTint: 'rgba(225,29,72,0.11)',
-    route: '/F16' as Href,
+    route: '/bookmarks' as Href,
   },
   {
     id: 'community',

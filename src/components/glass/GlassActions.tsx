@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useActionGuard } from '../../hooks/useActionGuard';
 import { useAppTheme } from '../../theme';
 import { AppText } from './AppText';
 
@@ -20,25 +21,33 @@ export function AccentButton({
   onPress,
   disabled = false,
   loading = false,
+  disableGuard = false,
+  cooldownMs,
   icon,
   style,
 }: {
   label: string;
-  onPress: () => void;
+  onPress: () => void | Promise<unknown>;
   disabled?: boolean;
   loading?: boolean;
+  disableGuard?: boolean;
+  cooldownMs?: number;
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, gradients, interaction, radius, shadows } = useAppTheme();
-  const isDisabled = disabled || loading;
+  const guard = useActionGuard({ enabled: !disableGuard, cooldownMs });
+  const effectiveLoading = loading || guard.isPending;
+  const isDisabled = disabled || effectiveLoading;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityState={{ disabled: isDisabled, busy: effectiveLoading }}
       disabled={isDisabled}
-      onPress={onPress}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
       style={({ pressed }) => [
         styles.accentOuter,
         !isDisabled && shadows.accentGlow,
@@ -56,7 +65,7 @@ export function AccentButton({
         end={{ x: 1, y: 1 }}
         style={[styles.accentInner, { borderRadius: radius.button }]}
       >
-        {loading ? <ActivityIndicator size="small" color={colors.onPrimary} /> : icon}
+        {effectiveLoading ? <ActivityIndicator size="small" color={colors.onPrimary} /> : icon}
         <AppText variant="body" tone="inverse" style={{ fontWeight: '700' }}>
           {label}
         </AppText>
@@ -72,22 +81,34 @@ export function GlassButton({
   label,
   onPress,
   disabled = false,
+  loading = false,
+  disableGuard = false,
+  cooldownMs,
   icon,
   style,
 }: {
   label: string;
-  onPress: () => void;
+  onPress: () => void | Promise<unknown>;
   disabled?: boolean;
+  loading?: boolean;
+  disableGuard?: boolean;
+  cooldownMs?: number;
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, interaction, radius } = useAppTheme();
+  const guard = useActionGuard({ enabled: !disableGuard, cooldownMs });
+  const effectiveLoading = loading || guard.isPending;
+  const isDisabled = disabled || effectiveLoading;
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
+      accessibilityState={{ disabled: isDisabled, busy: effectiveLoading }}
+      disabled={isDisabled}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
       style={({ pressed }) => [
         styles.glassButton,
         {
@@ -95,13 +116,13 @@ export function GlassButton({
           borderColor: colors.glassBorderSubtle,
           borderTopColor: colors.glassHighlight,
           borderRadius: radius.button,
-          opacity: disabled ? 0.52 : 1,
-          transform: [{ scale: pressed && !disabled ? interaction.pressScale : 1 }],
+          opacity: isDisabled ? 0.52 : 1,
+          transform: [{ scale: pressed && !isDisabled ? interaction.pressScale : 1 }],
         },
         style,
       ]}
     >
-      {icon}
+      {effectiveLoading ? <ActivityIndicator size="small" color={colors.primary} /> : icon}
       <AppText variant="body" style={{ fontWeight: '700' }}>
         {label}
       </AppText>
@@ -112,13 +133,18 @@ export function GlassButton({
 export function GlassPill({
   children,
   onPress,
+  disableGuard = false,
+  cooldownMs,
   style,
 }: {
   children: ReactNode;
-  onPress?: () => void;
+  onPress?: () => void | Promise<unknown>;
+  disableGuard?: boolean;
+  cooldownMs?: number;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors, interaction, radius } = useAppTheme();
+  const guard = useActionGuard({ enabled: !disableGuard && Boolean(onPress), cooldownMs });
   const baseStyle: ViewStyle = {
     backgroundColor: colors.glassFillStrong,
     borderColor: colors.glassBorderSubtle,
@@ -139,7 +165,11 @@ export function GlassPill({
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      accessibilityState={{ busy: guard.isPending }}
+      disabled={guard.isPending}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
       style={({ pressed }) => [
         baseStyle,
         { transform: [{ scale: pressed ? interaction.pressScale : 1 }] },
@@ -156,18 +186,28 @@ export function QuickAccessTile({
   icon,
   tintBg,
   onPress,
+  disableGuard = false,
+  cooldownMs,
 }: {
   label: string;
   icon: ReactNode;
   tintBg: string;
-  onPress: () => void;
+  onPress: () => void | Promise<unknown>;
+  disableGuard?: boolean;
+  cooldownMs?: number;
 }) {
   const { colors, interaction, radius, shadows } = useAppTheme();
+  const guard = useActionGuard({ enabled: !disableGuard, cooldownMs });
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      accessibilityState={{ busy: guard.isPending }}
+      disabled={guard.isPending}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
       style={({ pressed }) => [
         styles.qaTile,
         shadows.card,
@@ -192,17 +232,27 @@ export function VoiceOrb({
   icon,
   onPress,
   accessibilityLabel = 'Voice search',
+  disableGuard = false,
+  cooldownMs,
 }: {
   icon: ReactNode;
-  onPress: () => void;
+  onPress: () => void | Promise<unknown>;
   accessibilityLabel?: string;
+  disableGuard?: boolean;
+  cooldownMs?: number;
 }) {
   const { gradients, interaction, shadows } = useAppTheme();
+  const guard = useActionGuard({ enabled: !disableGuard, cooldownMs });
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
+      accessibilityState={{ busy: guard.isPending }}
+      disabled={guard.isPending}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
       style={({ pressed }) => [
         shadows.accentGlow,
         {

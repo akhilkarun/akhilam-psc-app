@@ -47,8 +47,8 @@ export function TermsCheckbox({
             height: 22,
             borderRadius: 6,
             borderWidth: 1.5,
-            borderColor: error ? colors.crimson : checked ? '#1B439B' : '#CBD5E1',
-            backgroundColor: checked ? '#1B439B' : colors.surface,
+            borderColor: error ? colors.crimson : checked ? colors.primary : colors.borderStrong,
+            backgroundColor: checked ? colors.primary : colors.surface,
             alignItems: 'center',
             justifyContent: 'center',
             marginTop: 1,
@@ -72,7 +72,7 @@ export function TermsCheckbox({
             accessibilityRole="link"
             onPress={() => setActiveDoc('terms')}
             style={{
-              color: dark ? colors.cobalt : '#1B439B',
+              color: colors.primary,
               fontWeight: '700',
               textDecorationLine: 'underline',
             }}
@@ -84,7 +84,7 @@ export function TermsCheckbox({
             accessibilityRole="link"
             onPress={() => setActiveDoc('privacy')}
             style={{
-              color: dark ? colors.cobalt : '#1B439B',
+              color: colors.primary,
               fontWeight: '700',
               textDecorationLine: 'underline',
             }}
