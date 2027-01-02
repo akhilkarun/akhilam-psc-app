@@ -37,8 +37,35 @@ export type SyllabusSubject = {
   id: string;
   name_en: string;
   name_ml?: string | null;
+  paper_no?: number;
+  question_count?: number;
   weightage?: number | null;
   chapters?: SyllabusChapter[];
+};
+
+export type ExamSyllabusPayload = {
+  examination_id: string;
+  examination?: {
+    id: string;
+    short_code?: string | null;
+    name_en: string;
+    name_ml?: string | null;
+  } | null;
+  applicable: boolean;
+  version?: string | number | null;
+  effective_from?: string | null;
+  summary_en?: string | null;
+  summary_ml?: string | null;
+  syllabus_pdf_available: boolean;
+  syllabus_pdf_url?: string | null;
+  pattern?: {
+    total_questions: number;
+    duration_minutes: number;
+    marks_per_question: number;
+    negative_ratio: number;
+    sections?: Array<{ subject?: string; name?: string; marks?: number; questions?: number }>;
+  } | null;
+  subjects: SyllabusSubject[];
 };
 
 export type PyqPdfInfo = {
@@ -122,7 +149,44 @@ export type TopicDetail = {
   };
 };
 
+export type SubjectDetail = {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_ml?: string | null;
+  icon_url?: string | null;
+  chapter_count: number;
+  topic_count: number;
+  question_count: number;
+  chapters: Array<{
+    id: string;
+    slug: string;
+    sort_order: number;
+    name_en: string;
+    name_ml?: string | null;
+    textbook_ref?: string | null;
+    topic_count: number;
+    question_count: number;
+    topics: Array<{
+      id: string;
+      slug: string;
+      name_en: string;
+      name_ml?: string | null;
+      question_count: number;
+      notes_count: number;
+      mastery_pct: number;
+    }>;
+  }>;
+};
+
 export const catalogApiService = {
+  async fetchSubjectDetail(subjectId: string): Promise<SubjectDetail> {
+    const res = await apiRequest<ApiSuccessEnvelope<SubjectDetail>>(
+      `/api/v1/subjects/${subjectId}`,
+    );
+    return res.data;
+  },
+
   async fetchExaminationDetail(examId: string): Promise<ExaminationDetail> {
     const res = await apiRequest<ApiSuccessEnvelope<ExaminationDetail>>(`/api/v1/examinations/${examId}`);
     return res.data;
@@ -141,11 +205,33 @@ export const catalogApiService = {
     return Array.isArray(res.data) ? res.data : res.data.subjects ?? [];
   },
 
-  async fetchSyllabus(examId: string): Promise<SyllabusSubject[]> {
+  async fetchExamSyllabus(examId: string): Promise<ExamSyllabusPayload> {
     const res = await apiRequest<
-      ApiSuccessEnvelope<{ subjects?: SyllabusSubject[]; syllabus?: { subjects?: SyllabusSubject[] } }>
+      ApiSuccessEnvelope<Partial<ExamSyllabusPayload> & { syllabus?: { subjects?: SyllabusSubject[] } }>
     >(`/api/v1/examinations/${examId}/syllabus`);
-    return res.data.subjects ?? res.data.syllabus?.subjects ?? [];
+    const data = res.data ?? {};
+    const subjects = data.subjects ?? data.syllabus?.subjects ?? [];
+    const hasPdf = Boolean(data.syllabus_pdf_available && data.syllabus_pdf_url);
+    const hasSections = Boolean(data.pattern?.sections && data.pattern.sections.length > 0);
+    const hasSummary = Boolean(data.summary_en?.trim() || data.summary_ml?.trim());
+    return {
+      examination_id: data.examination_id ?? examId,
+      examination: data.examination ?? null,
+      applicable: typeof data.applicable === 'boolean' ? data.applicable : subjects.length > 0 || hasPdf || hasSections || hasSummary,
+      version: data.version ?? null,
+      effective_from: data.effective_from ?? null,
+      summary_en: data.summary_en ?? null,
+      summary_ml: data.summary_ml ?? null,
+      syllabus_pdf_available: hasPdf,
+      syllabus_pdf_url: data.syllabus_pdf_url ?? null,
+      pattern: data.pattern ?? null,
+      subjects,
+    };
+  },
+
+  async fetchSyllabus(examId: string): Promise<SyllabusSubject[]> {
+    const payload = await catalogApiService.fetchExamSyllabus(examId);
+    return payload.subjects;
   },
 
   async fetchTopicQuestionsPage(

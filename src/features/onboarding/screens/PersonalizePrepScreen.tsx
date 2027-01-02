@@ -62,7 +62,7 @@ const FEATURE_HIGHLIGHTS = [
     en: '1,00,000+ Verified PYQs',
     ml: '1,00,000+ ചോദ്യങ്ങൾ',
     sub: 'Bilingual Malayalam & English explanations with audio support',
-    colors: ['#17105F', '#251B8C'] as const,
+    colors: ['#1E49B6', '#2F6BFF'] as const,
   },
   {
     en: 'OMR Mock Tests & Ranks',
@@ -331,20 +331,20 @@ export function PersonalizePrepScreen() {
                   styles.rowCard,
                   {
                     backgroundColor: active ? (dark ? '#1B254B' : '#EBF2FF') : dark ? colors.surface : '#FFFFFF',
-                    borderColor: active ? '#17105F' : dark ? colors.border : '#E2E8F0',
+                    borderColor: active ? colors.primary : colors.border,
                     borderWidth: active ? 2 : 1,
                     opacity: item.enabled ? 1 : 0.55,
                   },
                 ]}
               >
                 <LinearGradient
-                  colors={item.enabled ? ['#17105F', '#109CB0'] : ['#94A3B8', '#64748B']}
+                  colors={item.enabled ? [colors.buttonPrimaryBg, colors.secondaryBrand] : ['#94A3B8', '#64748B']}
                   style={styles.langBadge}
                 >
                   <Text style={styles.langBadgeText}>{item.badge}</Text>
                 </LinearGradient>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F' }]}>{item.title}</Text>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>{item.title}</Text>
                   <Text style={[styles.cardSub, { color: colors.secondary }]}>{item.sub}</Text>
                 </View>
                 {active ? (
@@ -380,15 +380,15 @@ export function PersonalizePrepScreen() {
                     styles.goalCard,
                     {
                       backgroundColor: active ? (dark ? '#1B254B' : '#EBF2FF') : dark ? colors.surface : '#FFFFFF',
-                      borderColor: active ? '#17105F' : dark ? colors.border : '#E2E8F0',
+                      borderColor: active ? colors.primary : colors.border,
                       borderWidth: active ? 2 : 1,
                     },
                   ]}
                 >
-                  <View style={[styles.ringMock, { borderColor: active ? '#17105F' : '#109CB0' }]}>
-                    <Clock size={18} color={active ? '#17105F' : '#109CB0'} />
+                  <View style={[styles.ringMock, { borderColor: active ? colors.primary : colors.secondaryBrand }]}>
+                    <Clock size={18} color={active ? colors.primary : colors.secondaryBrand} />
                   </View>
-                  <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F', marginTop: 8 }]}>
+                  <Text style={[styles.cardTitle, { color: colors.text, marginTop: 8 }]}>
                     {language === 'ml' ? g.ml : g.en}
                   </Text>
                   <Text style={[styles.cardSub, { color: colors.secondary }]}>{g.sub}</Text>
@@ -440,13 +440,13 @@ export function PersonalizePrepScreen() {
                   styles.rowCard,
                   {
                     backgroundColor: active ? (dark ? '#1B254B' : '#EBF2FF') : dark ? colors.surface : '#FFFFFF',
-                    borderColor: active ? '#17105F' : dark ? colors.border : '#E2E8F0',
+                    borderColor: active ? colors.primary : colors.border,
                     borderWidth: active ? 2 : 1,
                   },
                 ]}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F' }]}>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>
                     {language === 'ml' ? lvl.ml : lvl.en}
                   </Text>
                   <Text style={[styles.cardSub, { color: colors.secondary }]}>{lvl.sub}</Text>
@@ -459,7 +459,7 @@ export function PersonalizePrepScreen() {
                         styles.meterBar,
                         {
                           height: 6 + bar * 4,
-                          backgroundColor: bar <= lvl.bars ? (active ? '#17105F' : '#109CB0') : '#CBD5E1',
+                          backgroundColor: bar <= lvl.bars ? (active ? colors.primary : colors.secondaryBrand) : '#CBD5E1',
                         },
                       ]}
                     />
@@ -506,7 +506,7 @@ export function PersonalizePrepScreen() {
                   },
                 ]}
               >
-                <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F', fontSize: 14 }]}>
+                <Text style={[styles.cardTitle, { color: colors.text, fontSize: 14 }]}>
                   {subj}
                 </Text>
                 <Text
@@ -537,7 +537,7 @@ export function PersonalizePrepScreen() {
       {/* Step 7: Learning Plan */}
       {clampedIdx === 4 ? (
         <View style={{ gap: 16 }}>
-          <LinearGradient colors={['#17105F', '#251B8C']} style={styles.heroCard}>
+          <LinearGradient colors={[colors.buttonPrimaryBg, colors.primary]} style={styles.heroCard}>
             <View style={styles.heroPill}>
               <Sparkles size={12} color="#FFFFFF" />
               <Text style={styles.heroPillText}>
@@ -554,16 +554,16 @@ export function PersonalizePrepScreen() {
           </LinearGradient>
 
           <View style={{ gap: 8 }}>
-            <Text style={[styles.sectionHeading, { color: dark ? colors.text : '#17105F' }]}>
+            <Text style={[styles.sectionHeading, { color: colors.text }]}>
               {language === 'ml' ? 'ദൈനംദിന വിഭജനം' : 'Daily time split'}
             </Text>
             <View style={styles.splitBar}>
-              <View style={{ flex: 4, backgroundColor: '#17105F', borderRadius: 99 }} />
+              <View style={{ flex: 4, backgroundColor: colors.primary, borderRadius: 99 }} />
               <View style={{ flex: 4, backgroundColor: '#109CB0', borderRadius: 99 }} />
               <View style={{ flex: 2, backgroundColor: '#FF8200', borderRadius: 99 }} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              <Text style={{ fontSize: 12, fontWeight: '700', color: dark ? colors.text : '#17105F' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.text }}>
                 ● Notes {notesMins}m
               </Text>
               <Text style={{ fontSize: 12, fontWeight: '700', color: '#109CB0' }}>
@@ -576,7 +576,7 @@ export function PersonalizePrepScreen() {
           </View>
 
           <View style={{ gap: 8 }}>
-            <Text style={[styles.sectionHeading, { color: dark ? colors.text : '#17105F' }]}>
+            <Text style={[styles.sectionHeading, { color: colors.text }]}>
               {language === 'ml' ? 'ശ്രദ്ധിക്കേണ്ട വിഷയങ്ങൾ' : 'Priority focus subjects'}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -617,7 +617,7 @@ export function PersonalizePrepScreen() {
                 ]}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F', fontSize: 14.5 }]}>
+                  <Text style={[styles.cardTitle, { color: colors.text, fontSize: 14.5 }]}>
                     {language === 'ml' ? item.ml : item.en}
                   </Text>
                   <Text style={[styles.cardSub, { color: colors.secondary }]}>{item.sub}</Text>
@@ -680,7 +680,7 @@ export function PersonalizePrepScreen() {
               onPress={() => setFeatureIndex((i) => Math.max(0, i - 1))}
               style={[styles.pagerBtn, { opacity: featureIndex === 0 ? 0.4 : 1 }]}
             >
-              <Text style={{ fontWeight: '700', color: '#17105F' }}>‹ Prev</Text>
+              <Text style={{ fontWeight: '700', color: colors.primary }}>‹ Prev</Text>
             </Pressable>
             <Pressable
               disabled={featureIndex === FEATURE_HIGHLIGHTS.length - 1}
@@ -696,7 +696,7 @@ export function PersonalizePrepScreen() {
       {/* Final Step: All Set Summary */}
       {isFinalStep ? (
         <View style={{ gap: 14 }}>
-          <LinearGradient colors={['#17105F', '#251B8C']} style={styles.heroCard}>
+          <LinearGradient colors={[colors.buttonPrimaryBg, colors.primary]} style={styles.heroCard}>
             <View style={styles.heroPill}>
               <Text style={styles.heroPillText}>
                 {language === 'ml' ? '🎉 എല്ലാം തയ്യാർ' : '🎉 READY TO BEGIN'}
@@ -723,7 +723,7 @@ export function PersonalizePrepScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardSub, { color: colors.secondary }]}>Target Exams</Text>
-              <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F', fontSize: 14.5 }]}>
+              <Text style={[styles.cardTitle, { color: colors.text, fontSize: 14.5 }]}>
                 {primaryExam
                   ? `${language === 'ml' ? primaryExam.name_ml || primaryExam.name_en : primaryExam.name_en} (${selectedExamIds.length})`
                   : `${selectedExamIds.length} selected`}
@@ -738,11 +738,11 @@ export function PersonalizePrepScreen() {
             ]}
           >
             <View style={[styles.summaryIcon, { backgroundColor: '#EEF2FF' }]}>
-              <Globe size={18} color="#17105F" />
+              <Globe size={18} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardSub, { color: colors.secondary }]}>Language</Text>
-              <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F', fontSize: 14.5 }]}>
+              <Text style={[styles.cardTitle, { color: colors.text, fontSize: 14.5 }]}>
                 {language === 'ml' ? 'മലയാളം' : 'English'}
               </Text>
             </View>
@@ -759,7 +759,7 @@ export function PersonalizePrepScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.cardSub, { color: colors.secondary }]}>Daily Goal</Text>
-              <Text style={[styles.cardTitle, { color: dark ? colors.text : '#17105F', fontSize: 14.5 }]}>
+              <Text style={[styles.cardTitle, { color: colors.text, fontSize: 14.5 }]}>
                 {dailyGoalMinutes >= 180 ? '3+ hrs / day' : `${dailyGoalMinutes} min / day`}
               </Text>
             </View>
@@ -800,7 +800,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#17105F',
+    backgroundColor: '#1E49B6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -962,7 +962,7 @@ const styles = StyleSheet.create({
   },
   pagerBtnActive: {
     borderRadius: 99,
-    backgroundColor: '#17105F',
+    backgroundColor: '#1E49B6',
     paddingHorizontal: 16,
     paddingVertical: 8,
   },

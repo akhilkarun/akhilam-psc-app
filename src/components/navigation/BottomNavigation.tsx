@@ -5,12 +5,13 @@ import { BOTTOM_NAV_TABS, type BottomTabConfig } from '../../config/navigation';
 import { isValidScreenId } from '../../config/routes';
 import { useTranslation } from '../../i18n';
 import { useAppTheme } from '../../theme';
+import { runGuardedNavigation } from '../../utils/actionGuard';
 import { DashboardIcon } from '../dashboard/DashboardIcons';
 
 const TAB_PATH_PREFIXES: Record<BottomTabConfig['id'], readonly string[]> = {
   home: ['/psc-alerts'],
-  learn: ['/exams', '/topics', '/classes'],
-  practice: ['/pyq', '/daily-quiz', '/topic-quiz', '/bookmarks'],
+  learn: ['/learn', '/exams', '/subjects', '/topics', '/classes'],
+  practice: ['/practice', '/daily-quiz', '/topic-quiz', '/bookmarks'],
   community: ['/community'],
   profile: ['/profile', '/subscription'],
 };
@@ -33,119 +34,130 @@ function isTabActive(tab: BottomTabConfig, pathname: string): boolean {
   );
 }
 
+/**
+ * Floating Frosted Liquid Glass bottom navigation dock.
+ * Adapts glass tint, luminous top specular highlight, and active pill
+ * automatically across Malabar Teal, Academic Navy, and Kerala Forest.
+ */
 export function BottomNavigation() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { dark, colors } = useAppTheme();
+  const { colors, interaction, shadows } = useAppTheme();
   const { t } = useTranslation();
 
   return (
     <View
-      accessibilityRole="tablist"
+      pointerEvents="box-none"
       style={[
-        styles.bar,
+        styles.outer,
         {
-          borderTopColor: colors.border,
-          backgroundColor: colors.surface,
-          paddingBottom: Math.max(insets.bottom, 6),
-          minHeight: 64 + Math.max(insets.bottom, 6),
+          paddingBottom: Math.max(insets.bottom, 10),
         },
       ]}
     >
-      {BOTTOM_NAV_TABS.map((tab) => {
-        const active = isTabActive(tab, pathname);
-        const activeColor = colors.primary;
-        const inactiveColor = colors.slate500;
-        const label = t(tab.labelKey);
+      <View
+        accessibilityRole="tablist"
+        style={[
+          styles.pill,
+          shadows.navPill,
+          {
+            backgroundColor: colors.navFill,
+            borderColor: colors.glassBorder,
+            borderTopColor: colors.glassHighlight,
+          },
+        ]}
+      >
+        {BOTTOM_NAV_TABS.map((tab) => {
+          const active = isTabActive(tab, pathname);
+          const label = t(tab.labelKey);
+          const iconColor = active ? colors.navActiveText : colors.navInactiveText;
 
-        return (
-          <Pressable
-            key={tab.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={label}
-            onPress={() => {
-              if (pathname !== tab.route) {
-                router.push(tab.route);
-              }
-            }}
-            style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.78 : 1 }]}
-          >
-            <View
-              style={[
-                styles.topIndicator,
-                { backgroundColor: active ? activeColor : 'transparent' },
-              ]}
-            />
-            <View
-              style={[
-                styles.iconPill,
+          return (
+            <Pressable
+              key={tab.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={label}
+              onPress={() => {
+                if (pathname !== tab.route) {
+                  runGuardedNavigation(() => router.push(tab.route), tab.route);
+                }
+              }}
+              style={({ pressed }) => [
+                styles.tab,
                 {
-                  backgroundColor: active
-                    ? dark
-                      ? '#1E3A8A'
-                      : '#DBEAFE'
-                    : 'transparent',
+                  opacity: pressed ? 0.78 : 1,
+                  transform: [{ scale: pressed ? interaction.pressScale : 1 }],
                 },
               ]}
             >
-              <DashboardIcon name={tab.icon} color={active ? activeColor : inactiveColor} size={19} />
-            </View>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.label,
-                {
-                  color: active ? activeColor : inactiveColor,
-                  fontWeight: active ? '800' : '600',
-                },
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <View
+                style={[
+                  styles.iconWrap,
+                  {
+                    backgroundColor: active ? colors.navActiveBg : 'transparent',
+                    borderColor: active ? colors.glassBorder : 'transparent',
+                    borderWidth: active ? 1 : 0,
+                  },
+                ]}
+              >
+                <DashboardIcon
+                  name={tab.icon}
+                  color={iconColor}
+                  size={20}
+                  strokeWidth={active ? 2.25 : 1.75}
+                />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.label,
+                  {
+                    color: iconColor,
+                    fontWeight: active ? '700' : '500',
+                  },
+                ]}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+  outer: {
+    paddingHorizontal: 14,
+    paddingTop: 6,
+  },
+  pill: {
+    borderRadius: 28,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingTop: 6,
+    paddingBottom: 6,
     paddingHorizontal: 6,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 10,
+    minHeight: 60,
   },
   tab: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
   },
-  topIndicator: {
-    width: 24,
-    height: 3,
-    borderRadius: 999,
-    marginBottom: 2,
-  },
-  iconPill: {
+  iconWrap: {
     paddingHorizontal: 14,
     paddingVertical: 4,
     borderRadius: 999,
   },
   label: {
-    fontSize: 11,
+    fontSize: 10.5,
   },
 });

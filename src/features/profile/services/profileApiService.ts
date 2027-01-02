@@ -8,6 +8,7 @@ export type UserProfileData = {
   name: string;
   email: string | null;
   mobile: string | null;
+  avatar_url?: string | null;
   district?: string | null;
   qualification?: string | null;
   is_guest?: boolean;
@@ -84,11 +85,30 @@ export const profileApiService = {
     return res.message;
   },
 
-  async requestAccountDeletion(reason?: string): Promise<string> {
+  async requestAccountDeletion(
+    params:
+      | string
+      | {
+          reason: string;
+          comment?: string;
+          password?: string;
+          otp_ref?: string;
+          otp?: string;
+        },
+  ): Promise<string> {
+    const body =
+      typeof params === 'string'
+        ? { reason: params }
+        : {
+            reason: params.reason,
+            ...(params.comment ? { comment: params.comment } : {}),
+            ...(params.password ? { password: params.password } : {}),
+            ...(params.otp_ref && params.otp ? { otp_ref: params.otp_ref, otp: params.otp } : {}),
+          };
     const res = await apiRequest<ApiSuccessEnvelope<unknown>>('/api/v1/user/account-deletion', {
       method: 'POST',
       idempotencyKey: generateUuidV4(),
-      body: reason ? { reason } : {},
+      body,
     });
     return res.message;
   },

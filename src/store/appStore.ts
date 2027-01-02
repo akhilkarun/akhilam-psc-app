@@ -1,19 +1,27 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import {
+  DEFAULT_THEME_ID,
+  type ThemeId,
+  resolveThemeId,
+} from '../theme/themes';
+import type { ThemeMode } from '../theme/tokens';
 import type { LocalizationConfig } from '../types/bootstrap.types';
 import {
   type AppLanguage,
   resolveBootstrapLanguage,
 } from '../utils/localization';
 
-export type { AppLanguage };
+export type { AppLanguage, ThemeId, ThemeMode };
 export { resolveBootstrapLanguage };
 
 export type AppState = {
   language: AppLanguage;
   hasExplicitLanguage: boolean;
   dark: boolean;
+  themeId: ThemeId;
+  themeMode: ThemeMode;
   onboardingComplete: boolean;
   guest: boolean;
   hydrated: boolean;
@@ -21,6 +29,8 @@ export type AppState = {
   downloads: string[];
   setLanguage: (language: AppLanguage) => void;
   applyBootstrapLocalization: (localization: LocalizationConfig) => void;
+  setThemeId: (themeId: ThemeId) => void;
+  setThemeMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
   completeOnboarding: () => void;
   setOnboardingComplete: (completed: boolean) => void;
@@ -38,6 +48,8 @@ export const useAppStore = create<AppState>()(
       language: 'ml',
       hasExplicitLanguage: false,
       dark: false,
+      themeId: DEFAULT_THEME_ID,
+      themeMode: 'light',
       onboardingComplete: false,
       guest: false,
       hydrated: false,
@@ -52,7 +64,20 @@ export const useAppStore = create<AppState>()(
         );
         set({ language: next });
       },
-      toggleTheme: () => set((state) => ({ dark: !state.dark })),
+      setThemeId: (themeId) => set({ themeId: resolveThemeId(themeId) }),
+      setThemeMode: (themeMode) =>
+        set((state) => ({
+          themeMode,
+          dark: themeMode === 'dark' ? true : themeMode === 'light' ? false : state.dark,
+        })),
+      toggleTheme: () =>
+        set((state) => {
+          const nextDark = !state.dark;
+          return {
+            dark: nextDark,
+            themeMode: nextDark ? 'dark' : 'light',
+          };
+        }),
       completeOnboarding: () => set({ onboardingComplete: true }),
       setOnboardingComplete: (onboardingComplete) => set({ onboardingComplete }),
       setGuest: (guest) => set({ guest }),
@@ -78,6 +103,8 @@ export const useAppStore = create<AppState>()(
           language: 'ml',
           hasExplicitLanguage: false,
           dark: false,
+          themeId: DEFAULT_THEME_ID,
+          themeMode: 'light',
           onboardingComplete: false,
           guest: false,
           bookmarks: [],
@@ -91,13 +118,18 @@ export const useAppStore = create<AppState>()(
         language: state.language,
         hasExplicitLanguage: state.hasExplicitLanguage,
         dark: state.dark,
+        themeId: state.themeId,
+        themeMode: state.themeMode,
         onboardingComplete: state.onboardingComplete,
         guest: state.guest,
         bookmarks: state.bookmarks,
         downloads: state.downloads,
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHydrated(true);
+        if (state) {
+          state.setThemeId(resolveThemeId(state.themeId));
+          state.setHydrated(true);
+        }
       },
     },
   ),

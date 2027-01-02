@@ -70,7 +70,7 @@ export function OnboardingShell({
             },
           ]}
         >
-          <ChevronLeft size={20} color={dark ? colors.text : '#17105F'} strokeWidth={2.4} />
+          <ChevronLeft size={20} color={colors.primary} strokeWidth={2.4} />
         </Pressable>
 
         <View
@@ -142,7 +142,7 @@ export function OnboardingShell({
             >
               <Text style={styles.kickerText}>{kicker.toUpperCase()}</Text>
             </View>
-            <Text style={[styles.title, { color: dark ? colors.text : '#17105F' }]}>{title}</Text>
+            <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
             <Text style={[styles.subtitle, { color: dark ? colors.secondary : '#64748B' }]}>
               {subtitle}
             </Text>
@@ -175,7 +175,7 @@ export function OnboardingShell({
               },
             ]}
           >
-            <Text style={[styles.secondaryBtnText, { color: dark ? colors.text : '#17105F' }]}>
+            <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
               {secondaryCtaLabel}
             </Text>
           </Pressable>
@@ -195,7 +195,7 @@ export function OnboardingShell({
             colors={
               isFinalStep
                 ? ['#FF8200', '#EA580C']
-                : ['#17105F', '#251B8C', '#126F94']
+                : [colors.buttonPrimaryBg, colors.primary, colors.secondaryBrand]
             }
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}

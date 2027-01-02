@@ -28,7 +28,7 @@ export function MiniAudioPlayer() {
     stop,
   } = useAudioPlayerStore();
 
-  if (!currentTrack) return null;
+  if (!currentTrack || (!isPlaying && !isLoading)) return null;
 
   const progressPct = durationSec > 0 ? Math.min(100, Math.round((positionSec / durationSec) * 100)) : 0;
   const nextSpeed = () => {

@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   type ImageSourcePropType,
+  Platform,
   Pressable,
   type StyleProp,
   Text,
@@ -11,14 +12,14 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type { Href } from 'expo-router';
-import { useTranslation } from '../../i18n';
-import { useAppStore } from '../../store/appStore';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useActionGuard } from '../../hooks/useActionGuard';
 import { useAppTheme } from '../../theme';
 import { AppBackButton } from '../navigation/AppBackButton';
 
 const BRAND_LOGO = require('../../../assets/logo.png') as ImageSourcePropType;
 
-export function AppLogo({ size = 42 }: { size?: number }) {
+export function AppLogo({ size = 38 }: { size?: number }) {
   const { colors } = useAppTheme();
   return (
     <View
@@ -32,6 +33,8 @@ export function AppLogo({ size = 42 }: { size?: number }) {
         justifyContent: 'center',
         overflow: 'hidden',
         padding: Math.max(2, Math.round(size * 0.06)),
+        borderWidth: 1,
+        borderColor: colors.border,
       }}
     >
       <Image
@@ -43,6 +46,10 @@ export function AppLogo({ size = 42 }: { size?: number }) {
   );
 }
 
+/**
+ * Editorial flat Card primitive — hairline border, generous breathing room,
+ * zero glassmorphism or heavy shadows.
+ */
 export function Card({
   children,
   style,
@@ -50,18 +57,20 @@ export function Card({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors, radius, spacing, shadows } = useAppTheme();
+  const { colors, radius, shadows, spacing } = useAppTheme();
   return (
     <View
       style={[
         {
-          backgroundColor: colors.surface,
-          borderRadius: radius.lg,
+          backgroundColor: colors.glassFillStrong,
+          borderRadius: radius.card,
           borderWidth: 1,
-          borderColor: colors.border,
+          borderColor: colors.glassBorder,
+          borderTopColor: colors.glassHighlight,
           padding: spacing.lg,
         },
-        shadows.card,
+        // Avoid Android elevation bleed through translucent rgba card backgrounds.
+        Platform.OS === 'ios' ? shadows.glass : null,
         style,
       ]}
     >
@@ -70,59 +79,129 @@ export function Card({
   );
 }
 
+/**
+ * Refined Liquid Glass PrimaryButton — subtle theme-reactive glossy sheen
+ * with luminous inner top highlight. Adapts instantly across all 3 themes.
+ */
 export function PrimaryButton({
   label,
   onPress,
   variant = 'primary',
   disabled = false,
   loading = false,
+  disableGuard = false,
+  cooldownMs,
   style,
 }: {
   label: string;
-  onPress: () => void;
+  onPress: () => void | Promise<unknown>;
   variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   loading?: boolean;
+  disableGuard?: boolean;
+  cooldownMs?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors, radius, spacing } = useAppTheme();
-  const background =
-    variant === 'danger'
-      ? colors.crimson
-      : variant === 'secondary'
-        ? colors.saffron
-        : colors.primary;
-  const isDisabled = disabled || loading;
+  const { colors, gradients, interaction, radius, shadows } = useAppTheme();
+  const guard = useActionGuard({ enabled: !disableGuard, cooldownMs });
+  const effectiveLoading = loading || guard.isPending;
+  const isDisabled = disabled || effectiveLoading;
+
+  const fg =
+    isDisabled
+      ? colors.buttonDisabledText
+      : variant === 'danger'
+        ? '#FFFFFF'
+        : variant === 'secondary'
+          ? colors.buttonSecondaryText
+          : colors.buttonPrimaryText;
+
+  if (variant === 'secondary' || isDisabled) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: isDisabled, busy: effectiveLoading }}
+        disabled={isDisabled}
+        onPress={() => {
+          void guard.run(onPress);
+        }}
+        style={({ pressed }) => [
+          {
+            minHeight: 48,
+            borderRadius: radius.button,
+            backgroundColor: isDisabled ? colors.buttonDisabledBg : colors.glassFillStrong,
+            borderWidth: 1,
+            borderColor: isDisabled ? colors.border : colors.glassBorder,
+            borderTopColor: isDisabled ? colors.border : colors.glassHighlight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'row',
+            gap: 8,
+            paddingHorizontal: 18,
+            opacity: pressed && !isDisabled ? 0.86 : 1,
+            transform: [{ scale: pressed && !isDisabled ? interaction.pressScale : 1 }],
+          },
+          !isDisabled ? shadows.card : null,
+          style,
+        ]}
+      >
+        {effectiveLoading ? <ActivityIndicator size="small" color={fg} /> : null}
+        <Text style={{ color: fg, fontWeight: '700', fontSize: 14, textAlign: 'center' }}>
+          {label}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  const gradColors = variant === 'danger' ? gradients.danger : gradients.primaryButton;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityState={{ disabled: isDisabled, busy: effectiveLoading }}
       disabled={isDisabled}
-      onPress={onPress}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
       style={({ pressed }) => [
         {
-          minHeight: 48,
-          borderRadius: radius.md,
-          backgroundColor: background,
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'row',
-          gap: spacing.sm,
-          paddingHorizontal: spacing.lg,
-          opacity: isDisabled ? 0.55 : pressed ? 0.82 : 1,
+          borderRadius: radius.button,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor: 'rgba(255,255,255,0.12)',
+          borderTopColor: 'rgba(255,255,255,0.32)',
+          opacity: pressed ? 0.9 : 1,
+          transform: [{ scale: pressed ? interaction.pressScale : 1 }],
         },
+        shadows.card,
         style,
       ]}
     >
-      {loading ? <ActivityIndicator size="small" color={colors.onPrimary} /> : null}
-      <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 13, textAlign: 'center' }}>
-        {label}
-      </Text>
+      <LinearGradient
+        colors={gradColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          minHeight: 48,
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'row',
+          gap: 8,
+          paddingHorizontal: 18,
+        }}
+      >
+        {effectiveLoading ? <ActivityIndicator size="small" color={fg} /> : null}
+        <Text style={{ color: fg, fontWeight: '700', fontSize: 14, textAlign: 'center' }}>
+          {label}
+        </Text>
+      </LinearGradient>
     </Pressable>
   );
 }
 
+/**
+ * Frosted Liquid Glass AppHeader — luminous hairline divider, crisp typography.
+ */
 export function AppHeader({
   title,
   subtitle,
@@ -143,11 +222,11 @@ export function AppHeader({
   return (
     <View
       style={{
-        minHeight: 64,
+        minHeight: 58,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm,
         borderBottomWidth: 1,
-        borderBottomColor: colors.border,
+        borderBottomColor: colors.divider,
         backgroundColor: colors.surface,
         flexDirection: 'row',
         alignItems: 'center',
@@ -159,13 +238,13 @@ export function AppHeader({
         {shouldShowBack ? (
           <AppBackButton onPress={onBack} fallbackHref={fallbackHref} />
         ) : null}
-        <AppLogo size={38} />
+        {!shouldShowBack ? <AppLogo size={34} /> : null}
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '800', fontSize: 13 }}>
+          <Text numberOfLines={1} style={{ color: colors.headerText, fontWeight: '700', fontSize: 16 }}>
             {title}
           </Text>
           {subtitle ? (
-            <Text numberOfLines={1} style={{ color: colors.secondary, fontSize: 10, marginTop: 2 }}>
+            <Text numberOfLines={1} style={{ color: colors.secondary, fontSize: 12, marginTop: 1 }}>
               {subtitle}
             </Text>
           ) : null}
@@ -184,7 +263,11 @@ export function SectionTitle({
   style?: StyleProp<TextStyle>;
 }) {
   const { colors } = useAppTheme();
-  return <Text style={[{ color: colors.text, fontWeight: '800', fontSize: 14 }, style]}>{children}</Text>;
+  return (
+    <Text style={[{ color: colors.text, fontWeight: '700', fontSize: 16, letterSpacing: -0.2 }, style]}>
+      {children}
+    </Text>
+  );
 }
 
 export function ActionCard({
@@ -195,17 +278,42 @@ export function ActionCard({
 }: {
   title: string;
   subtitle: string;
-  onPress: () => void;
+  onPress: () => void | Promise<unknown>;
   tone?: 'primary' | 'saffron' | 'emerald';
 }) {
-  const { colors, spacing } = useAppTheme();
-  const border =
-    tone === 'saffron' ? colors.saffron : tone === 'emerald' ? colors.emerald : colors.primary;
+  const { colors, interaction, radius, spacing } = useAppTheme();
+  const guard = useActionGuard();
+  const accentBar =
+    tone === 'saffron' ? colors.accent : tone === 'emerald' ? colors.success : colors.primary;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ flexBasis: '48%', flexGrow: 1 }}>
-      <Card style={{ borderLeftWidth: 4, borderLeftColor: border, minHeight: 86, padding: spacing.md }}>
-        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>{title}</Text>
-        <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 4 }}>{subtitle}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy: guard.isPending }}
+      disabled={guard.isPending}
+      onPress={() => {
+        void guard.run(onPress);
+      }}
+      style={({ pressed }) => [
+        {
+          flexBasis: '48%',
+          flexGrow: 1,
+          transform: [{ scale: pressed ? interaction.pressScale : 1 }],
+        },
+      ]}
+    >
+      <Card
+        style={{
+          borderLeftWidth: 3,
+          borderLeftColor: accentBar,
+          borderRadius: radius.md,
+          minHeight: 84,
+          padding: spacing.md,
+        }}
+      >
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13.5 }}>{title}</Text>
+        <Text style={{ color: colors.secondary, fontSize: 12, marginTop: 4, lineHeight: 17 }}>
+          {subtitle}
+        </Text>
       </Card>
     </Pressable>
   );
@@ -220,59 +328,33 @@ export function StatCard({
   value: string;
   tone?: string;
 }) {
-  const { colors, spacing } = useAppTheme();
+  const { colors, radius, spacing } = useAppTheme();
   return (
-    <Card style={{ flexBasis: '31%', flexGrow: 1, alignItems: 'center', padding: spacing.sm }}>
-      <Text style={{ color: tone ?? colors.primary, fontSize: 16, fontWeight: '900' }}>{value}</Text>
-      <Text style={{ color: colors.secondary, fontSize: 9, marginTop: 3 }}>{label}</Text>
+    <Card
+      style={{
+        flexBasis: '31%',
+        flexGrow: 1,
+        alignItems: 'center',
+        borderRadius: radius.md,
+        padding: spacing.sm,
+      }}
+    >
+      <Text
+        style={{
+          color: tone ?? colors.primary,
+          fontSize: 18,
+          fontWeight: '800',
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {value}
+      </Text>
+      <Text style={{ color: colors.secondary, fontSize: 11.5, marginTop: 3 }}>{label}</Text>
     </Card>
   );
 }
 
 export function LanguageToggle() {
-  const { dark, colors, radius } = useAppTheme();
-  const { language, setLanguage, t } = useTranslation();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        backgroundColor: dark ? colors.slate100 : '#FFFFFF',
-        borderRadius: radius.full,
-        padding: 3,
-        borderWidth: 1,
-        borderColor: dark ? colors.border : '#DCE3EF',
-      }}
-    >
-      {(['ml', 'en'] as const).map((item) => {
-        const selected = language === item;
-        return (
-          <Pressable
-            key={item}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            accessibilityLabel={
-              item === 'ml' ? t('common.switchToMalayalam') : t('common.switchToEnglish')
-            }
-            onPress={() => setLanguage(item)}
-            style={{
-              paddingHorizontal: 11,
-              paddingVertical: 6,
-              borderRadius: radius.full,
-              backgroundColor: selected ? '#1B439B' : 'transparent',
-            }}
-          >
-            <Text
-              style={{
-                color: selected ? '#FFFFFF' : dark ? colors.secondary : '#5B6B84',
-                fontSize: 10,
-                fontWeight: selected ? '700' : '600',
-              }}
-            >
-              {item === 'ml' ? 'മലയാളം' : 'EN'}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  // Top-bar language switching has been removed; users change language from Profile → Settings.
+  return null;
 }

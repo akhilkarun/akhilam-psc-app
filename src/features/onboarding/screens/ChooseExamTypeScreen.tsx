@@ -68,7 +68,7 @@ export function ChooseExamTypeScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.root, { backgroundColor: dark ? colors.canvas : '#F7F9FC' }]}
+      style={[styles.root, { backgroundColor: colors.canvas }]}
       edges={['top', 'bottom', 'left', 'right']}
     >
       <StatusBar style={dark ? 'light' : 'dark'} />
@@ -127,7 +127,7 @@ export function ChooseExamTypeScreen() {
                     {
                       backgroundColor: colors.surface,
                       borderWidth: isSelected ? 2 : 1,
-                      borderColor: isSelected ? '#17105F' : dark ? colors.border : '#DCE3EC',
+                      borderColor: isSelected ? colors.primary : colors.border,
                       opacity: pressed ? 0.88 : 1,
                     },
                   ]}

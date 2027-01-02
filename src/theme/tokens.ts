@@ -1,73 +1,66 @@
-export const lightColors = {
-  primary: '#1E3A8A',
-  cobalt: '#2563EB',
-  saffron: '#F97316',
-  amber: '#D97706',
-  emerald: '#059669',
-  crimson: '#DC2626',
-  canvas: '#F8FAFC',
-  surface: '#FFFFFF',
-  border: '#E2E8F0',
-  text: '#0F172A',
-  secondary: '#475569',
-  slate100: '#F1F5F9',
-  slate200: '#E2E8F0',
-  slate300: '#CBD5E1',
-  slate500: '#64748B',
-  infoBg: '#EFF6FF',
-  infoBorder: '#BFDBFE',
-  successBg: '#ECFDF5',
-  successBorder: '#A7F3D0',
-  successText: '#065F46',
-  warningBg: '#FFF7ED',
-  warningBorder: '#FED7AA',
-  amberBg: '#FFFBEB',
-  dangerBg: '#FEF2F2',
-  indigoBg: '#EEF2FF',
-  badgeBg: '#DBEAFE',
-  onPrimary: '#FFFFFF',
-  onPrimaryMuted: '#BFDBFE',
-  overlay: 'rgba(15, 23, 42, 0.55)',
-} as const;
+import { Platform } from 'react-native';
+import {
+  DEFAULT_THEME_ID,
+  THEME_DEFINITIONS,
+  type ThemeId,
+  type ThemePalette,
+} from './themes';
 
-export const darkColors = {
-  primary: '#3B82F6',
-  cobalt: '#60A5FA',
-  saffron: '#FB923C',
-  amber: '#FBBF24',
-  emerald: '#34D399',
-  crimson: '#F87171',
-  canvas: '#0B1120',
-  surface: '#111827',
-  border: '#1E293B',
-  text: '#F8FAFC',
-  secondary: '#94A3B8',
-  slate100: '#1E293B',
-  slate200: '#334155',
-  slate300: '#475569',
-  slate500: '#94A3B8',
-  infoBg: '#172554',
-  infoBorder: '#1D4ED8',
-  successBg: '#064E3B',
-  successBorder: '#047857',
-  successText: '#A7F3D0',
-  warningBg: '#431407',
-  warningBorder: '#9A3412',
-  amberBg: '#451A03',
-  dangerBg: '#450A0A',
-  indigoBg: '#1E1B4B',
-  badgeBg: '#1E3A8A',
-  onPrimary: '#FFFFFF',
-  onPrimaryMuted: '#DBEAFE',
-  overlay: 'rgba(2, 6, 23, 0.72)',
-} as const;
+/**
+ * AKHILAM PSC — Editorial Design System Tokens
+ *
+ * Centralises spacing, radii, typography (with Malayalam-safe line-heights),
+ * restrained flat-first shadows, motion, interaction targets, and default palette.
+ * Dynamic brand colors are resolved via `useAppTheme()` from `THEME_DEFINITIONS`.
+ */
 
-export type ThemeColors = {
-  [K in keyof typeof lightColors]: string;
-};
+export const lightColors = THEME_DEFINITIONS[DEFAULT_THEME_ID].light;
+export const darkColors = THEME_DEFINITIONS[DEFAULT_THEME_ID].dark;
 
-// Preserve original export name for backwards compatibility
+export type ThemeColors = ThemePalette;
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export const colors = lightColors;
+
+/**
+ * Subtle single-purpose gradients kept solely for brand hero crests or legacy callers.
+ * Regular buttons, cards, and navigation remain crisp and solid.
+ */
+export function buildGradients(palette: ThemePalette) {
+  return {
+    primaryButton: [palette.buttonPrimaryBg, palette.primary] as const,
+    accent: [palette.primary, palette.secondaryBrand] as const,
+    success: [palette.success, palette.secondaryBrand] as const,
+    streak: [palette.accent, palette.warning] as const,
+    danger: [palette.danger, palette.danger] as const,
+  } as const;
+}
+
+export const gradients = buildGradients(lightColors);
+
+/**
+ * Typography families.
+ * Configured for Plus Jakarta Sans (Latin) + Noto Sans Malayalam (Malayalam)
+ * with graceful platform fallbacks until bundled font assets are loaded.
+ */
+export const fonts = {
+  heading: Platform.select({
+    ios: 'System',
+    android: 'sans-serif-medium',
+    default: "'Plus Jakarta Sans', system-ui, sans-serif",
+  }),
+  body: Platform.select({
+    ios: 'System',
+    android: 'sans-serif',
+    default: "'Plus Jakarta Sans', system-ui, sans-serif",
+  }),
+  malayalam: Platform.select({
+    ios: 'System',
+    android: 'sans-serif',
+    default: "'Noto Sans Malayalam', sans-serif",
+  }),
+  mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+} as const;
 
 export const spacing = {
   xs: 4,
@@ -78,26 +71,44 @@ export const spacing = {
   xxl: 32,
 } as const;
 
+/**
+ * Calm editorial border-radius scale.
+ * Avoids oversized bubbly cards while keeping buttons and pills approachable.
+ */
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  sm: 6,
+  md: 10,
+  lg: 14,
+  tile: 12,
+  xl: 18,
+  card: 14,
+  nav: 0,
+  button: 10,
+  pill: 999,
   full: 999,
 } as const;
 
+/**
+ * Accessible typographic scale.
+ * Minimum readable text is 11.5–12px; Malayalam helpers expand line-height cleanly.
+ */
 export const typography = {
-  display: { fontSize: 30, lineHeight: 36, fontWeight: '900' as const },
-  hero: { fontSize: 28, lineHeight: 34, fontWeight: '900' as const },
-  title: { fontSize: 17, lineHeight: 24, fontWeight: '800' as const },
-  heading: { fontSize: 14, lineHeight: 20, fontWeight: '800' as const },
-  body: { fontSize: 13, lineHeight: 20, fontWeight: '600' as const },
-  bodySmall: { fontSize: 12, lineHeight: 18, fontWeight: '500' as const },
-  caption: { fontSize: 11, lineHeight: 16, fontWeight: '500' as const },
-  micro: { fontSize: 10, lineHeight: 14, fontWeight: '600' as const },
-  label: { fontSize: 9, lineHeight: 12, fontWeight: '800' as const },
+  display: { fontSize: 28, lineHeight: 36, fontWeight: '800' as const, letterSpacing: -0.4 },
+  hero: { fontSize: 24, lineHeight: 32, fontWeight: '800' as const, letterSpacing: -0.3 },
+  title: { fontSize: 19, lineHeight: 27, fontWeight: '700' as const, letterSpacing: -0.2 },
+  heading: { fontSize: 16, lineHeight: 24, fontWeight: '700' as const },
+  body: { fontSize: 15, lineHeight: 23, fontWeight: '400' as const },
+  bodyMedium: { fontSize: 15, lineHeight: 23, fontWeight: '500' as const },
+  bodySmall: { fontSize: 13.5, lineHeight: 20, fontWeight: '400' as const },
+  caption: { fontSize: 12, lineHeight: 18, fontWeight: '500' as const },
+  micro: { fontSize: 11, lineHeight: 16, fontWeight: '600' as const },
+  label: { fontSize: 11, lineHeight: 16, fontWeight: '700' as const, letterSpacing: 0.4 },
 } as const;
 
+/**
+ * Flat-first elevation rules.
+ * Shadows are reserved for floating sheets, modals, and the mini audio player.
+ */
 export const shadows = {
   none: {
     shadowColor: 'transparent',
@@ -108,22 +119,76 @@ export const shadows = {
   },
   card: {
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
-    shadowRadius: 8,
+    shadowRadius: 12,
     elevation: 2,
+  },
+  glass: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 3,
+  },
+  navPill: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 22,
+    elevation: 8,
+  },
+  sheet: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.10,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  accentGlow: {
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
   },
 } as const;
 
+export const glass = {
+  blurIntensity: {
+    light: 0,
+    dark: 0,
+    nav: 0,
+    pill: 0,
+  },
+  opacity: {
+    lightCard: 1,
+    darkCard: 1,
+    lightPill: 1,
+    darkPill: 1,
+    disabled: 0.56,
+    pressed: 0.86,
+  },
+} as const;
+
+export const interaction = {
+  pressScale: 0.98,
+  orbPressScale: 0.94,
+  minTouchTarget: 44,
+  quizTouchTarget: 52,
+} as const;
+
 export const layout = {
-  maxMobileWidth: 480,
-  maxDesktopContentWidth: 920,
+  maxMobileWidth: 520,
+  maxDesktopContentWidth: 960,
   sidebarBreakpoint: 768,
-  sidebarWidth: 248,
+  sidebarWidth: 256,
 } as const;
 
 export const motion = {
-  fast: 150,
-  normal: 250,
-  slow: 400,
+  fast: 140,
+  normal: 200,
+  slow: 320,
 } as const;
+
+export type { ThemeId };

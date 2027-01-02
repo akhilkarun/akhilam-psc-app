@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "akhilampsc",
     "ios": {
       "supportsTablet": true,
@@ -32,7 +32,7 @@
       [
         "expo-notifications",
         {
-          "color": "#1E3A8A",
+          "color": "#0F4C5C",
           "defaultChannel": "default"
         }
       ],

@@ -1,6 +1,10 @@
 export {
   colors,
   darkColors,
+  fonts,
+  glass,
+  gradients,
+  interaction,
   layout,
   lightColors,
   motion,
@@ -8,6 +12,19 @@ export {
   shadows,
   spacing,
   typography,
+  buildGradients,
   type ThemeColors,
+  type ThemeMode,
 } from './theme/tokens';
+export {
+  DEFAULT_THEME_ID,
+  THEME_DEFINITIONS,
+  THEME_IDS,
+  THEME_LIST,
+  isValidThemeId,
+  resolveThemeId,
+  type ThemeDefinition,
+  type ThemeId,
+  type ThemePalette,
+} from './theme/themes';
 export { useAppTheme, type AppTheme } from './theme/useAppTheme';

@@ -80,10 +80,10 @@ export function ClassesLibraryScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/classes/audiobooks')}
-            style={[styles.quickNavCard, { backgroundColor: dark ? colors.surface : '#EEF4FF', borderColor: dark ? colors.border : '#BFDBFE' }]}
+            style={[styles.quickNavCard, { backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder }]}
           >
-            <BookOpen size={18} color="#1B439B" />
-            <Text style={[styles.quickNavLabel, { color: dark ? colors.text : '#1E3A8A' }]}>Audio Books</Text>
+            <BookOpen size={18} color={colors.primary} />
+            <Text style={[styles.quickNavLabel, { color: colors.primary }]}>Audio Books</Text>
           </Pressable>
         </View>
 
@@ -229,7 +229,7 @@ export function ClassesLibraryScreen() {
                         </View>
                       ) : (
                         <View style={styles.playPill}>
-                          <Play size={10} color="#1B439B" />
+                          <Play size={10} color={colors.primary} />
                           <Text style={styles.playPillText}>Watch</Text>
                         </View>
                       )}
@@ -311,18 +311,18 @@ const styles = StyleSheet.create({
   durationBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   cardBody: { padding: 14, gap: 6 },
   badgeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  subjectPill: { backgroundColor: '#EEF4FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  subjectPillText: { color: '#1B439B', fontSize: 11, fontWeight: '700' },
+  subjectPill: { backgroundColor: 'rgba(30,73,182,0.10)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  subjectPillText: { color: '#1E49B6', fontSize: 11, fontWeight: '700' },
   proPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   proPillText: { color: '#B45309', fontSize: 11, fontWeight: '800' },
   donePill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   donePillText: { color: '#059669', fontSize: 11, fontWeight: '700' },
   playPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#E0E7FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  playPillText: { color: '#1B439B', fontSize: 11, fontWeight: '700' },
+  playPillText: { color: '#1E49B6', fontSize: 11, fontWeight: '700' },
   cardTitle: { fontSize: 14.5, fontWeight: '800', lineHeight: 20 },
   metaText: { fontSize: 12 },
   progressBarBg: { height: 4, backgroundColor: '#E2E8F0', borderRadius: 2, overflow: 'hidden', marginTop: 4 },
-  progressBarFill: { height: '100%', backgroundColor: '#1B439B' },
+  progressBarFill: { height: '100%', backgroundColor: '#1E49B6' },
   emptyCard: { padding: 24, borderRadius: 14, borderWidth: 1, alignItems: 'center' },
   retryBtn: { paddingHorizontal: 18, paddingVertical: 8, borderRadius: 8 },
 });

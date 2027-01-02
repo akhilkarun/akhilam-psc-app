@@ -200,7 +200,7 @@ export function RegisterScreen() {
           style={[
             styles.feedbackBox,
             {
-              backgroundColor: feedback.kind === 'error' ? colors.dangerBg : '#EEF4FF',
+              backgroundColor: feedback.kind === 'error' ? colors.dangerBg : colors.primarySoft,
               borderColor: feedback.kind === 'error' ? colors.crimson : '#C7D7FE',
             },
           ]}
@@ -324,7 +324,7 @@ export function RegisterScreen() {
                   {
                     borderWidth: selected ? 1.5 : 1,
                     borderColor: selected ? ROYAL_BLUE : dark ? colors.border : '#DCE3EF',
-                    backgroundColor: selected ? '#EEF4FF' : dark ? colors.surface : '#F7F9FA',
+                    backgroundColor: selected ? colors.primarySoft : colors.surfaceSubtle,
                   },
                 ]}
               >

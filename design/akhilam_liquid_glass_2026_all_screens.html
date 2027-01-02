@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AKHILAM PSC — Liquid Glass 2026 Studio (180 Screens)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --indigo: #4F46E5;
+      --indigo-bright: #6366F1;
+      --cyan: #06B6D4;
+      --teal: #14B8A6;
+      --canvas-light: #F7F8FA;
+      --canvas-dark: #0D0F14;
+      --ink: #0F172A;
+      --ink-sec: #475569;
+      --success: #059669;
+      --warning: #F59E0B;
+      --danger: #DC2626;
+      --fire: #FF8200;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: #07090D; color: #F0F2F5;
+      font-family: 'Inter', 'Noto Sans Malayalam', system-ui, sans-serif;
+      min-height: 100vh; -webkit-font-smoothing: antialiased;
+    }
+    .font-heading { font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Malayalam', sans-serif; }
+    .ml-text { font-family: 'Noto Sans Malayalam', 'Inter', sans-serif; line-height: 1.5; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* ---------- STUDIO SHELL ---------- */
+    .studio-header {
+      background: rgba(10, 12, 18, 0.92);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      padding: 14px 20px;
+    }
+    .studio-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #A5B4FC, #67E8F9);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .studio-sub { font-size: 11px; color: rgba(255,255,255,0.48); margin-top: 2px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+      background: rgba(99,102,241,0.14); border: 1px solid rgba(99,102,241,0.3); color: #A5B4FC;
+    }
+    .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #34D399; box-shadow: 0 0 8px #34D399; }
+    .control-bar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(11, 14, 21, 0.92); backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+    .studio-body { display: flex; min-height: calc(100vh - 122px); }
+    .sidebar {
+      width: 310px; flex-shrink: 0;
+      border-right: 1px solid rgba(255,255,255,0.07);
+      background: rgba(10,12,18,0.65);
+      height: calc(100vh - 122px); position: sticky; top: 53px;
+      overflow-y: auto; padding: 10px;
+    }
+    .sidebar::-webkit-scrollbar { width: 5px; }
+    .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
+
+    /* ---------- 393×852 PHONE CHASSIS ---------- */
+    .phone {
+      width: 393px; height: 852px; border-radius: 48px;
+      background: var(--canvas-light); color: var(--ink);
+      position: relative; overflow: hidden; display: flex; flex-direction: column; flex-shrink: 0;
+      box-shadow:
+        0 0 0 10px #1A1D26,
+        0 0 0 12px #2A2E3A,
+        0 50px 100px -20px rgba(0,0,0,0.85),
+        0 30px 60px -30px rgba(0,0,0,0.7);
+    }
+    .phone.dark { background: var(--canvas-dark); color: #F0F2F5; }
+    .phone-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; position: relative; }
+    .phone-scroll::-webkit-scrollbar { display: none; }
+
+    .island {
+      width: 118px; height: 32px; background: #0A0C12; border-radius: 24px;
+      margin: 0 auto; position: relative; flex-shrink: 0;
+    }
+    .island::after {
+      content: ''; position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+      width: 8px; height: 8px; border-radius: 50%; background: #1F2937;
+    }
+
+    /* ---------- LIQUID GLASS 2026 UTILITIES ---------- */
+    .glass {
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .glass-light {
+      background: rgba(255,255,255,0.76);
+      backdrop-filter: blur(24px) saturate(1.8); -webkit-backdrop-filter: blur(24px) saturate(1.8);
+      border: 1px solid rgba(255,255,255,0.65);
+      box-shadow: 0 8px 28px rgba(15,23,42,0.06), inset 0 1px 0 rgba(255,255,255,0.95);
+    }
+    .glass-dark {
+      background: rgba(18,21,30,0.74);
+      backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5);
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .glass-pill {
+      background: rgba(255,255,255,0.09);
+      backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      border: 1px solid rgba(255,255,255,0.11);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .glass-pill-light {
+      background: rgba(255,255,255,0.86);
+      backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      border: 1px solid rgba(255,255,255,0.78);
+      box-shadow: 0 4px 20px rgba(15,23,42,0.06), inset 0 1px 0 rgba(255,255,255,0.95);
+    }
+    .accent-gradient { background: linear-gradient(135deg, var(--indigo-bright) 0%, var(--cyan) 100%); }
+    .accent-gradient-text {
+      background: linear-gradient(135deg, var(--indigo-bright) 0%, var(--cyan) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .accent-glow { box-shadow: 0 10px 28px -6px rgba(79,70,229,0.55), 0 0 42px rgba(6,182,212,0.18); }
+    .accent-glow-soft { box-shadow: 0 0 16px rgba(99,102,241,0.32); }
+
+    .bento { border-radius: 26px; padding: 16px; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .bento:hover { transform: translateY(-2px); }
+
+    .nav-pill {
+      background: rgba(18,21,30,0.84);
+      backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 32px;
+      box-shadow: 0 14px 48px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .nav-pill-light {
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
+      border: 1px solid rgba(255,255,255,0.8); border-radius: 32px;
+      box-shadow: 0 14px 44px rgba(15,23,42,0.12), inset 0 1px 0 rgba(255,255,255,1);
+    }
+    .nav-active { position: relative; }
+    .nav-active::before {
+      content: ''; position: absolute; inset: -3px; border-radius: 20px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(6,182,212,0.3));
+      filter: blur(10px); z-index: -1;
+    }
+
+    .qa-tile {
+      border-radius: 22px; padding: 12px 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 7px; text-align: center; transition: transform 0.16s ease; cursor: pointer;
+    }
+    .qa-tile:active { transform: scale(0.96); }
+    .qa-icon { width: 40px; height: 40px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+
+    .voice-orb {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo-bright), var(--cyan));
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 22px rgba(99,102,241,0.55); cursor: pointer; transition: transform 0.15s ease;
+    }
+    .voice-orb:active { transform: scale(0.92); }
+
+    .toggle {
+      width: 48px; height: 28px; border-radius: 14px;
+      background: rgba(148,163,184,0.35); position: relative; transition: background 0.25s ease; flex-shrink: 0;
+    }
+    .toggle.on { background: linear-gradient(135deg, var(--indigo-bright), var(--cyan)); }
+    .toggle::after {
+      content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+      border-radius: 50%; background: #FFF; box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .toggle.on::after { transform: translateX(20px); }
+
+    .skeleton {
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%; animation: shimmer 1.8s infinite; border-radius: 14px;
+    }
+    .skeleton-light {
+      background: linear-gradient(90deg, #E8ECF4 25%, #F7F8FA 50%, #E8ECF4 75%);
+      background-size: 200% 100%; animation: shimmer 1.8s infinite; border-radius: 14px;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: tbounce 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes tbounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1.1); opacity: 1; } }
+
+    .section-label { font-size: 10px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
+    .mini-scale { transform: scale(0.56); transform-origin: top left; width: 393px; height: 852px; pointer-events: none; }
+    .mini-wrap { width: 220px; height: 477px; overflow: hidden; border-radius: 27px; box-shadow: 0 18px 40px -10px rgba(0,0,0,0.75); }
+
+    @media (max-width: 1024px) { .sidebar { display: none; } }
+    @media (max-width: 460px) {
+      .phone { width: calc(100vw - 24px); max-width: 393px; height: 820px; border-radius: 36px; box-shadow: 0 0 0 6px #1A1D26, 0 24px 50px rgba(0,0,0,0.75); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STUDIO HEADER -->
+  <header class="studio-header flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="studio-title">AKHILAM PSC — Liquid Glass 2026 Studio</div>
+      <div class="studio-sub">393 × 852 px · 90 Unique Bilingual Screens × 2 Themes (Light & Dark) = 180 Production Mockups</div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="badge"><span class="dot"></span> 180 Screens</span>
+      <span class="badge">Liquid Glass 2026</span>
+      <span class="badge">WCAG 2.2 AA</span>
+    </div>
+  </header>
+
+  <!-- STICKY CONTROL BAR -->
+  <div class="control-bar">
+    <div class="inline-flex rounded-xl bg-white/5 p-0.5 border border-white/10">
+      <button id="tAll" onclick="setThemeFilter('ALL')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">All (180)</button>
+      <button id="tLight" onclick="setThemeFilter('Light')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white">Light (90)</button>
+      <button id="tDark" onclick="setThemeFilter('Dark')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white">Dark (90)</button>
+    </div>
+
+    <select id="moduleFilter" onchange="onFilterChange()" class="bg-[#121620] border border-white/10 text-[11px] text-white rounded-xl px-3 py-2 outline-none focus:border-cyan-400">
+      <option value="ALL">All 14 Modules (180)</option>
+    </select>
+
+    <input id="searchInput" oninput="onFilterChange()" type="text" placeholder="Search ID or screen name (e.g. MOB-042, OMR)..." class="bg-[#121620] border border-white/10 text-[11px] text-white placeholder-slate-400 rounded-xl px-3 py-2 w-64 outline-none focus:border-cyan-400" />
+
+    <div class="ml-auto inline-flex rounded-xl bg-white/5 p-0.5 border border-white/10">
+      <button id="vInsp" onclick="setView('inspector')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">1:1 Inspector</button>
+      <button id="vGrid" onclick="setView('grid')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white">Visual Grid</button>
+    </div>
+  </div>
+
+  <!-- STUDIO BODY -->
+  <div class="studio-body">
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar space-y-1"></aside>
+
+    <!-- MAIN CANVAS -->
+    <main class="flex-1 p-6 flex flex-col items-center">
+      <!-- INSPECTOR VIEW -->
+      <div id="inspectorView" class="w-full max-w-[1160px] flex flex-col xl:flex-row items-start justify-center gap-8">
+        <div class="flex flex-col items-center gap-3">
+          <div class="w-[393px] max-w-full flex items-center justify-between gap-2">
+            <button onclick="stepScreen(-1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white">← Prev</button>
+            <span id="counter" class="text-[11px] font-mono font-bold text-cyan-300 tabular-nums">001 / 180 • MOB-001-L · Light</span>
+            <button onclick="stepScreen(1)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-white">Next →</button>
+          </div>
+          <div id="phoneMount"></div>
+        </div>
+        <div id="specPanel" class="flex-1 w-full max-w-md glass-dark rounded-[26px] p-5 space-y-4"></div>
+      </div>
+
+      <!-- GALLERY VIEW -->
+      <div id="gridView" class="hidden w-full">
+        <div class="flex items-center justify-between mb-4">
+          <div class="text-sm font-heading font-bold text-white">Visual Gallery <span id="gridCount" class="text-cyan-300 font-mono text-xs ml-2"></span></div>
+          <div class="text-[11px] text-slate-400">Click any mini frame to open in 1:1 Inspector</div>
+        </div>
+        <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 gap-6 justify-items-center"></div>
+      </div>
+    </main>
+  </div>
+
+<script>
+/* ============================================================
+   SHARED RENDERERS (Liquid Glass 2026)
+   ============================================================ */
+function renderAkhilamLogo(size = 44, showText = false) {
+  return `<div class="flex flex-col items-center select-none">
+    <svg width="${size}" height="${size}" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="54" fill="#FFFFFF" stroke="#4F46E5" stroke-width="5"/>
+      <circle cx="60" cy="60" r="46" fill="none" stroke="#06B6D4" stroke-width="3" stroke-dasharray="18 6"/>
+      <polygon points="60,12 63,20 71,20 65,25 67,33 60,28 53,33 55,25 49,20 57,20" fill="#FF8200"/>
+      <path d="M36 62 L60 44 L84 62 V84 H36 Z" fill="#4F46E5"/>
+      <rect x="46" y="64" width="28" height="20" rx="2" fill="#FFFFFF"/>
+      <path d="M28 86 Q60 79 60 90 Q60 79 92 86 L92 94 Q60 87 60 98 Q60 87 28 94 Z" fill="#06B6D4"/>
+    </svg>
+    ${showText ? `<div class="mt-2 font-heading font-extrabold text-[18px] tracking-tight accent-gradient-text">AKHILAM PSC</div>` : ''}
+  </div>`;
+}
+
+function renderStatusBar(dark, time = '5:33') {
+  const c = dark ? '#FFFFFF' : '#0F172A';
+  const tc = dark ? 'text-white/90' : 'text-slate-900';
+  return `<div class="px-6 pt-3 pb-1 flex items-center justify-between text-[12px] font-semibold ${tc} select-none shrink-0 relative z-20">
+    <span class="tabular-nums">${time}</span>
+    <div class="island"></div>
+    <div class="flex items-center gap-1.5">
+      <svg width="15" height="11" viewBox="0 0 16 12"><rect x="1" y="7" width="2.5" height="5" rx="0.8" fill="${c}"/><rect x="5" y="5" width="2.5" height="7" rx="0.8" fill="${c}"/><rect x="9" y="2.5" width="2.5" height="9.5" rx="0.8" fill="${c}"/><rect x="13" y="0" width="2.5" height="12" rx="0.8" fill="${c}"/></svg>
+      <svg width="19" height="11" viewBox="0 0 22 12"><rect x="1" y="1" width="17" height="10" rx="2.5" fill="none" stroke="${c}" stroke-width="1.4"/><rect x="3" y="3" width="13" height="6" rx="1" fill="${c}"/><rect x="19" y="4" width="2" height="4" rx="1" fill="${c}"/></svg>
+    </div>
+  </div>`;
+}
+
+function renderTopBar(titleMl, titleEn, opts = {}) {
+  const d = !!opts.dark;
+  const pill = d ? 'glass-pill text-white' : 'glass-pill-light text-slate-900';
+  const titleC = d ? 'text-white' : 'text-slate-900';
+  const subC = d ? 'text-white/55' : 'text-slate-500';
+  return `<div class="px-5 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button class="${pill} w-10 h-10 rounded-2xl flex items-center justify-center shrink-0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="min-w-0">
+        <div class="font-heading font-bold text-[15px] ${titleC} truncate leading-tight">${titleEn}</div>
+        <div class="ml-text text-[11px] ${subC} truncate">${titleMl}</div>
+      </div>
+    </div>
+    <div class="shrink-0 flex items-center gap-1.5">${opts.right || `<span class="${pill} px-2.5 py-1 rounded-full text-[10px] font-bold">മല | EN</span>`}</div>
+  </div>`;
+}
+
+function renderBottomNav(activeTab = 'home', dark = false) {
+  const wrap = dark ? 'nav-pill' : 'nav-pill-light';
+  const inactiveStroke = dark ? 'white' : '#0F172A';
+  const activeStroke = dark ? '#A5B4FC' : '#4F46E5';
+  const activeText = dark ? 'text-white' : 'text-[#4F46E5]';
+  const inactiveText = dark ? 'text-white/70' : 'text-slate-600';
+  const tabs = [
+    ['home','Home','<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'],
+    ['learn','Learn','<path d="M2 5a2 2 0 0 1 2-2h6v18H4a2 2 0 0 1-2-2V5z"/><path d="M22 5a2 2 0 0 0-2-2h-6v18h6a2 2 0 0 0 2-2V5z"/>'],
+    ['practice','Practice','<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+    ['community','Community','<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 19a4.5 4.5 0 0 1 5.5-3"/>'],
+    ['profile','Profile','<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>']
+  ];
+  return `<div class="absolute bottom-5 left-0 right-0 flex justify-center px-5 pointer-events-none">
+    <div class="${wrap} w-full max-w-[345px] px-2 py-2 flex items-center justify-around pointer-events-auto">
+      ${tabs.map(([id, label, path]) => {
+        const act = id === activeTab;
+        return `<button class="${act ? 'nav-active' : 'opacity-60'} flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-2xl">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="${act ? activeStroke : inactiveStroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>
+          <span class="text-[9.5px] ${act ? 'font-extrabold ' + activeText : 'font-semibold ' + inactiveText}">${label}</span>
+        </button>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderHomeIndicator(dark) {
+  return `<div class="absolute bottom-1.5 left-0 right-0 flex justify-center pointer-events-none">
+    <div class="w-32 h-1 rounded-full ${dark ? 'bg-white/25' : 'bg-slate-900/20'}"></div>
+  </div>`;
+}
+
+/* ============================================================
+   SCREEN CONTENT BUILDERS (Distinct Layouts per Archetype)
+   ============================================================ */
+function buildHomeDashboard(dark, s) {
+  const card = dark ? 'glass-dark' : 'glass-light';
+  const pill = dark ? 'glass-pill' : 'glass-pill-light';
+  const txt = dark ? 'text-white' : 'text-slate-900';
+  const sub = dark ? 'text-white/50' : 'text-slate-500';
+  const iconCol = dark ? 'rgba(255,255,255,0.88)' : '#0F172A';
+  const qa = [
+    ['Study Materials','bg-indigo-500/15 text-indigo-500','<path d="M2 5a2 2 0 0 1 2-2h6v18H4a2 2 0 0 1-2-2V5z"/><path d="M22 5a2 2 0 0 0-2-2h-6v18h6a2 2 0 0 0 2-2V5z"/>'],
+    ['Mock Tests','bg-amber-500/15 text-amber-500','<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+    ['Previous Questions','bg-emerald-500/15 text-emerald-500','<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>'],
+    ['Current Affairs','bg-sky-500/15 text-sky-500','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 9h8M8 13h5"/>'],
+    ['Daily Quiz','bg-orange-500/15 text-orange-500','<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2"/>'],
+    ['My Courses','bg-violet-500/15 text-violet-500','<path d="M3 10l9-5 9 5-9 5-9-5z"/><path d="M7 12.5V17l5 3 5-3v-4.5"/>'],
+    ['Bookmarks','bg-rose-500/15 text-rose-500','<path d="M6 4h12a2 2 0 0 1 2 2v15l-8-5-8 5V6a2 2 0 0 1 2-2z"/>'],
+    ['Community','bg-teal-500/15 text-teal-500','<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 19a4.5 4.5 0 0 1 5.5-3"/>']
+  ];
+  const cl = [
+    ['Kerala PSC Current Affairs 2026 Marathon','48% completed · 12 lessons left'],
+    ['National Symbols, Padma & Bharat Ratna Awards','32% completed · 8 lessons left'],
+    ['Classical Dances, Folk Arts & UNESCO Sites','15% completed · 15 lessons left'],
+    ['United Nations, UNESCO, WHO & BRICS','Not started']
+  ];
+  return `<div class="phone-scroll">
+    ${renderStatusBar(dark)}
+    <div class="px-5 pt-2.5 flex items-center justify-between gap-2">
+      <button class="${pill} rounded-full pl-3 pr-2.5 py-2 flex items-center gap-2 min-w-0">
+        <span class="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-[10px] shrink-0">🎯</span>
+        <span class="text-[12px] font-bold ${txt} truncate">Beat Forest Officer (Main Examina…</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${sub}" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button class="${pill} w-9 h-9 rounded-2xl flex items-center justify-center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${iconCol}" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
+        <button class="${pill} w-9 h-9 rounded-2xl flex items-center justify-center relative"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${iconCol}" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#FF8200]"></span></button>
+        <div class="w-9 h-9 rounded-full accent-gradient flex items-center justify-center text-white font-bold text-[12px] accent-glow-soft">AK</div>
+      </div>
+    </div>
+    <div class="px-5 pt-3.5 pb-1"><h1 class="font-heading font-extrabold text-[22px] ${txt}">Akhil V V</h1></div>
+    <div class="px-5 mt-2">
+      <div class="relative overflow-hidden rounded-[28px] p-5 text-white shadow-xl accent-glow" style="background:linear-gradient(135deg,#4F46E5 0%,#2563EB 55%,#06B6D4 100%);">
+        <div class="absolute -top-10 -right-8 w-36 h-36 rounded-full bg-white/15 blur-2xl"></div>
+        <div class="relative z-10">
+          <div class="flex items-start justify-between">
+            <div><div class="section-label text-white/70">DAILY STUDY GOAL</div><div class="font-heading font-extrabold text-[26px] mt-1 tabular-nums">0 / 180 min</div></div>
+            <div class="glass-pill px-3 py-1.5 rounded-full flex items-center gap-1.5"><span class="text-[13px]">🔥</span><span class="text-[12px] font-bold text-white">0d streak</span></div>
+          </div>
+          <div class="mt-3.5 w-full h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full w-0 bg-white/80 rounded-full"></div></div>
+          <div class="flex items-center justify-between mt-3">
+            <span class="text-[11.5px] text-white/80 font-medium">0% completed today</span>
+            <button class="bg-white text-[#312E81] px-4 py-2 rounded-full text-[12px] font-bold flex items-center gap-1.5 shadow-md">Continue Studying →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 mt-5">
+      <div class="font-heading font-bold text-[15px] ${txt} mb-2.5">Quick Access</div>
+      <div class="grid grid-cols-4 gap-2.5">
+        ${qa.map(([l,bg,p])=>`<div class="qa-tile ${card}"><div class="qa-icon ${bg}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${p}</svg></div><span class="text-[10px] font-semibold ${dark?'text-white/85':'text-slate-700'} leading-tight">${l}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="px-5 mt-5">
+      <div class="flex items-center justify-between mb-2.5"><span class="font-heading font-bold text-[15px] ${txt}">Continue Learning</span><button class="text-[12px] font-bold ${dark?'text-cyan-300':'text-[#4F46E5]'}">View All</button></div>
+      <div class="space-y-2.5">
+        ${cl.map(([t,st])=>`<div class="${card} rounded-[22px] p-3.5 flex items-center gap-3"><div class="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">📖</div><div class="flex-1 min-w-0"><div class="font-heading font-bold text-[12.5px] ${txt} truncate">${t}</div><div class="text-[11px] ${sub} mt-0.5">${st}</div></div><span class="${sub}">›</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="h-24"></div>
+  </div>${renderBottomNav('home', dark)}${renderHomeIndicator(dark)}`;
+}
+
+function buildScreenBody(s, dark) {
+  const card = dark ? 'glass-dark' : 'glass-light';
+  const pill = dark ? 'glass-pill' : 'glass-pill-light';
+  const txt = dark ? 'text-white' : 'text-slate-900';
+  const sub = dark ? 'text-white/55' : 'text-slate-500';
+  const div = dark ? 'divide-white/10' : 'divide-slate-200/70';
+
+  if (s.type === 'home') return buildHomeDashboard(dark, s);
+
+  if (s.type === 'splash') {
+    return `<div class="h-full flex flex-col justify-between relative">
+      ${renderStatusBar(dark)}
+      <div class="flex-1 flex flex-col items-center justify-center px-8 text-center">
+        <div class="w-28 h-28 rounded-[32px] ${card} flex items-center justify-center accent-glow mb-5">${renderAkhilamLogo(72, false)}</div>
+        <div class="font-heading font-extrabold text-[26px] accent-gradient-text tracking-tight">AKHILAM PSC</div>
+        <div class="ml-text text-[13px] ${txt} mt-2 font-medium">${s.ml}</div>
+        <div class="text-[11.5px] ${sub} mt-1">${s.sub}</div>
+        <div class="mt-6 px-3.5 py-1.5 rounded-full ${pill} text-[11px] font-semibold flex items-center gap-2 ${txt}"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>Offline SQLite & Bilingual Engine Ready</div>
+      </div>
+      <div class="px-8 pb-10">
+        <div class="h-1.5 w-full rounded-full ${dark?'bg-white/10':'bg-slate-200'} overflow-hidden"><div class="h-full w-3/4 accent-gradient rounded-full"></div></div>
+        <button class="mt-4 w-full py-3.5 rounded-[22px] accent-gradient text-white font-bold text-[13px] accent-glow">Continue →</button>
+      </div>
+      ${renderHomeIndicator(dark)}
+    </div>`;
+  }
+
+  if (s.type === 'auth') {
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark })}
+      <div class="px-5 pt-2 pb-24 space-y-3.5">
+        <div class="${card} bento flex items-center gap-3">
+          ${renderAkhilamLogo(44, false)}
+          <div><div class="font-heading font-bold text-[15px] ${txt}">${s.name}</div><div class="ml-text text-[11px] ${sub}">${s.sub}</div></div>
+        </div>
+        ${s.id.startsWith('MOB-006') ? `
+          <div class="${card} bento space-y-3">
+            <div class="text-[11px] font-bold ${sub} text-center">6-Digit OTP sent to +91 98470 54321</div>
+            <div class="grid grid-cols-6 gap-2">${['4','8','2','9','1','6'].map(n=>`<div class="h-12 rounded-2xl ${pill} border border-indigo-500/40 flex items-center justify-center font-heading font-extrabold text-[18px] ${txt} tabular-nums">${n}</div>`).join('')}</div>
+            <div class="text-center text-[11px] text-cyan-400 font-semibold tabular-nums">Resend OTP in 00:42</div>
+          </div>
+        ` : `
+          <div class="${card} bento space-y-3">
+            <div><label class="text-[10.5px] font-bold ${sub}">MOBILE NUMBER / മൊബൈൽ നമ്പർ</label><div class="mt-1 h-12 rounded-2xl ${pill} px-4 flex items-center text-[13px] font-semibold ${txt} tabular-nums">🇮🇳 +91 98470 54321</div></div>
+            <div><label class="text-[10.5px] font-bold ${sub}">EXAM TARGET / ലക്ഷ്യ പരീക്ഷ</label><div class="mt-1 h-12 rounded-2xl ${pill} px-4 flex items-center justify-between text-[13px] font-semibold ${txt}"><span>Beat Forest Officer / LDC</span><span>▾</span></div></div>
+          </div>
+        `}
+        <button class="w-full py-3.5 rounded-[22px] accent-gradient text-white font-bold text-[13px] accent-glow">${s.cta || 'Continue →'}</button>
+        <div class="text-center text-[11px] ${sub}">Kerala PSC · SSC · RRB · NEET · KEAM</div>
+      </div>
+    </div>${renderHomeIndicator(dark)}`;
+  }
+
+  if (s.type === 'qa') {
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark })}
+      <div class="px-5 pt-2 pb-28 space-y-3">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 font-bold">LDC 2025 · Q14/100</span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 font-bold">SCERT Class 10</span>
+        </div>
+        <div class="${card} bento space-y-2.5">
+          <div class="ml-text font-bold text-[14.5px] ${txt}">വൈക്കം സത്യാഗ്രഹം (1924) നടന്നത് ഏത് ക്ഷേത്രവുമായി ബന്ധപ്പെട്ടാണ്?</div>
+          <div class="text-[12px] ${sub}">Vaikom Satyagraha (1924) was associated with which temple?</div>
+          <div class="space-y-2 pt-1">
+            <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500 text-[12px] font-bold text-emerald-600 dark:text-emerald-400">A) വൈക്കം മഹാദേവ ക്ഷേത്രം ✓ Correct</div>
+            <div class="p-3 rounded-2xl ${pill} text-[12px] ${txt}">B) ഗുരുവായൂർ ശ്രീകൃഷ്ണ ക്ഷേത്രം</div>
+            <div class="p-3 rounded-2xl ${pill} text-[12px] ${txt}">C) പത്മനാഭസ്വാമി ക്ഷേത്രം</div>
+            <div class="p-3 rounded-2xl ${pill} text-[12px] ${txt}">D) ശബരിമല അയ്യപ്പ ക്ഷേത്രം</div>
+          </div>
+        </div>
+        <div class="${card} bento border-l-4 border-cyan-400 space-y-1">
+          <div class="section-label text-cyan-500">VERIFIED EXPLANATION • SCERT</div>
+          <div class="ml-text text-[12px] ${txt}">1924 മാർച്ച് 30-ന് ആരംഭിച്ച വൈക്കം സത്യാഗ്രഹം ടി.കെ. മാധവൻ, കെ. കേളപ്പൻ എന്നിവരുടെ നേതൃത്വത്തിലാണ് നടന്നത്.</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button class="py-3 rounded-2xl ${card} font-bold text-[12px] ${txt}">🎧 Audio Narration</button>
+          <button class="py-3 rounded-2xl accent-gradient text-white font-bold text-[12px] accent-glow-soft">✦ Ask AI Mentor</button>
+        </div>
+      </div>
+    </div>${renderBottomNav('learn', dark)}${renderHomeIndicator(dark)}`;
+  }
+
+  if (s.type === 'audio') {
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark })}
+      <div class="px-5 pt-4 pb-28 flex flex-col items-center text-center space-y-4">
+        <div class="w-44 h-44 rounded-[36px] accent-gradient flex items-center justify-center text-[64px] accent-glow">🎧</div>
+        <div>
+          <div class="ml-text font-heading font-extrabold text-[18px] ${txt}">അധ്യായം 03: അയ്യങ്കാളി</div>
+          <div class="text-[12px] ${sub} mt-0.5">Kerala Renaissance · Neural Malayalam Voice · 1.25x</div>
+        </div>
+        <div class="${card} bento w-full space-y-2.5">
+          <div class="w-full h-2 rounded-full ${dark?'bg-white/15':'bg-slate-200'} overflow-hidden"><div class="h-full w-2/3 accent-gradient rounded-full"></div></div>
+          <div class="flex justify-between text-[11px] ${sub} tabular-nums"><span>08:40</span><span>14:10</span></div>
+          <div class="flex items-center justify-center gap-6 pt-1">
+            <span class="text-[12px] font-bold ${sub}">-15s</span>
+            <button class="w-14 h-14 rounded-full accent-gradient text-white text-[18px] font-bold accent-glow flex items-center justify-center">❚❚</button>
+            <span class="text-[12px] font-bold ${sub}">+15s</span>
+          </div>
+        </div>
+        <div class="w-full grid grid-cols-3 gap-2">
+          ${[['0.75x','Slow'],['1.25x','Active'],['Sleep','30 min']].map(([a,b])=>`<div class="${card} py-2.5 rounded-2xl text-center"><div class="font-bold text-[12px] ${txt}">${a}</div><div class="text-[10px] ${sub}">${b}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>${renderBottomNav('learn', dark)}${renderHomeIndicator(dark)}`;
+  }
+
+  if (s.type === 'omr') {
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}
+      <div class="px-5 py-2.5 flex items-center justify-between ${card} mx-4 mt-2 rounded-2xl">
+        <span class="font-heading font-bold text-[12.5px] ${txt}">Q 14 / 100 · LDC OMR</span>
+        <span class="px-3 py-1 rounded-full bg-[#FF8200] text-white font-mono text-[11px] font-bold tabular-nums">⏱ 61:18</span>
+      </div>
+      <div class="px-5 pt-3 pb-28 space-y-3">
+        <div class="${card} bento space-y-2">
+          <div class="ml-text font-bold text-[14px] ${txt}">കേരളത്തിലെ ഏറ്റവും നീളം കൂടിയ നദി ഏതാണ്?</div>
+          <div class="text-[11.5px] ${sub}">Which is the longest river in Kerala?</div>
+          <div class="grid grid-cols-4 gap-2 pt-2">
+            ${['A','B','C','D'].map((o,i)=>`<button class="h-11 rounded-2xl font-bold text-[13px] ${i===0?'accent-gradient text-white accent-glow-soft':pill+' '+txt}">${o}</button>`).join('')}
+          </div>
+        </div>
+        <div class="${card} bento">
+          <div class="flex justify-between text-[10.5px] font-bold mb-2">
+            <span class="text-emerald-500">● Answered 68</span>
+            <span class="text-amber-500">● Review 6</span>
+            <span class="${sub}">● Left 26</span>
+          </div>
+          <div class="grid grid-cols-6 gap-2">
+            ${Array.from({length:18},(_,i)=>{const n=i+1;const c=n===14?'bg-[#FF8200] text-white':n<=12?'bg-emerald-500 text-white':(dark?'bg-white/10 text-white/70':'bg-slate-200/80 text-slate-700');return `<div class="h-8 rounded-xl ${c} font-mono font-bold text-[11px] flex items-center justify-center tabular-nums">${n}</div>`;}).join('')}
+          </div>
+        </div>
+        <button class="w-full py-3.5 rounded-[22px] accent-gradient text-white font-bold text-[13px] accent-glow">Submit OMR Exam ✓</button>
+      </div>
+    </div>${renderHomeIndicator(dark)}`;
+  }
+
+  if (s.type === 'ai') {
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark, right: `<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">18/20 Left</span>` })}
+      <div class="px-5 pt-2 pb-28 space-y-3">
+        <div class="flex justify-end"><div class="max-w-[82%] p-3.5 rounded-[22px] rounded-br-md accent-gradient text-white text-[12px] ml-text accent-glow-soft">വൈക്കം സത്യാഗ്രഹം എളുപ്പത്തിൽ ഓർക്കാൻ ഒരു ട്രിക്ക് പറയാമോ?</div></div>
+        <div class="${card} bento border-l-4 border-cyan-400 space-y-2">
+          <div class="section-label text-cyan-400">✦ AKHILAM AI MENTOR</div>
+          <div class="ml-text text-[12px] ${txt}"><strong>1924 മാർച്ച് 30</strong> — "M-K-V" എന്ന് ഓർക്കാം: <strong>M</strong>adhavan, <strong>K</strong>elappan, <strong>V</strong>aikom Mahadeva Temple.</div>
+          <div class="flex items-center gap-1.5 pt-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span><span class="text-[10px] ${sub} ml-1">Generating PYQ links…</span></div>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          ${['Explain Art. 32','Study Plan','5 Quick MCQs'].map(c=>`<span class="${pill} px-3 py-1.5 rounded-full text-[11px] font-semibold ${txt} shrink-0">${c}</span>`).join('')}
+        </div>
+        <div class="${card} rounded-full p-2 pl-4 flex items-center justify-between gap-2">
+          <span class="text-[12px] ${sub} truncate">Ask in Malayalam or English…</span>
+          <div class="voice-orb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/></svg></div>
+        </div>
+      </div>
+    </div>${renderBottomNav('community', dark)}${renderHomeIndicator(dark)}`;
+  }
+
+  if (s.type === 'analytics') {
+    const bars = [62, 78, 54, 88, 72, 91, 68];
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark })}
+      <div class="px-5 pt-2 pb-28 space-y-3">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="${card} rounded-[22px] p-3 text-center"><div class="font-heading font-extrabold text-[19px] accent-gradient-text tabular-nums">76.4%</div><div class="text-[10px] ${sub} font-semibold">Accuracy</div></div>
+          <div class="${card} rounded-[22px] p-3 text-center"><div class="font-heading font-extrabold text-[19px] text-[#FF8200] tabular-nums">14d</div><div class="text-[10px] ${sub} font-semibold">Streak 🔥</div></div>
+          <div class="${card} rounded-[22px] p-3 text-center"><div class="font-heading font-extrabold text-[19px] ${txt} tabular-nums">42h</div><div class="text-[10px] ${sub} font-semibold">Studied</div></div>
+        </div>
+        <div class="${card} bento space-y-2.5">
+          <div class="font-heading font-bold text-[13px] ${txt}">Weekly Performance Trend</div>
+          <div class="h-28 flex items-end justify-between gap-2 pt-3">
+            ${bars.map((h,i)=>`<div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-xl accent-gradient" style="height:${h}%"></div><span class="text-[9px] ${sub}">${['M','T','W','T','F','S','S'][i]}</span></div>`).join('')}
+          </div>
+        </div>
+        <div class="${card} bento space-y-2">
+          ${[['Kerala History',84,'bg-emerald-500'],['Indian Polity',76,'bg-cyan-500'],['Simple Arithmetic',52,'bg-rose-500']].map(([l,p,bg])=>`<div><div class="flex justify-between text-[11.5px] font-semibold ${txt}"><span>${l}</span><span class="tabular-nums">${p}%</span></div><div class="h-2 rounded-full ${dark?'bg-white/10':'bg-slate-200'} mt-1"><div class="h-full ${bg} rounded-full" style="width:${p}%"></div></div></div>`).join('')}
+        </div>
+      </div>
+    </div>${renderBottomNav('profile', dark)}${renderHomeIndicator(dark)}`;
+  }
+
+  if (s.type === 'profile') {
+    return `<div class="phone-scroll">
+      ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark })}
+      <div class="px-5 pt-2 pb-28 space-y-3">
+        <div class="${card} bento flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-full accent-gradient flex items-center justify-center text-white font-heading font-extrabold text-[18px] accent-glow-soft shrink-0">AV</div>
+          <div class="min-w-0 flex-1">
+            <div class="font-heading font-bold text-[16px] ${txt} truncate">Akhil V V</div>
+            <div class="text-[11.5px] ${sub}">Beat Forest Officer · Kerala PSC</div>
+            <span class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-bold">🔒 Passkey Active</span>
+          </div>
+        </div>
+        <div class="${card} rounded-[26px] overflow-hidden divide-y ${div}">
+          ${[['PSC Gazette Alerts','New notifications & dates',true],['Dark Mode','Adaptive Liquid Glass theme',dark],['Auto-Play Audio','Continue next chapter',false]].map(([t,d,on])=>`<div class="px-4 py-3.5 flex items-center justify-between gap-2"><div><div class="text-[13px] font-semibold ${txt}">${t}</div><div class="text-[10.5px] ${sub}">${d}</div></div><div class="toggle ${on?'on':''}"></div></div>`).join('')}
+        </div>
+      </div>
+    </div>${renderBottomNav('profile', dark)}${renderHomeIndicator(dark)}`;
+  }
+
+  const items = s.items || [
+    ['Kerala PSC LDC 2026', '10th Level · Verified Official', 'Active'],
+    ['Secretariat Assistant Prelims', 'Degree Level · 100 Qs', 'Updated'],
+    ['Beat Forest Officer Main', 'SCERT + Environment Pack', '42% Done']
+  ];
+  return `<div class="phone-scroll">
+    ${renderStatusBar(dark)}${renderTopBar(s.ml, s.name, { dark })}
+    <div class="px-5 pt-2 pb-28 space-y-3">
+      <div class="rounded-[26px] p-4 text-white accent-glow" style="background:linear-gradient(135deg,#4F46E5 0%,#06B6D4 100%);">
+        <div class="section-label text-white/75">${s.module}</div>
+        <div class="font-heading font-extrabold text-[17px] mt-1 leading-snug">${s.name}</div>
+        <div class="ml-text text-[11.5px] text-white/85 mt-0.5">${s.ml}</div>
+      </div>
+      <div class="space-y-2.5">
+        ${items.map(([title, meta, badge], idx)=>`<div class="${card} bento flex items-center justify-between gap-3">
+          <div class="w-10 h-10 rounded-2xl accent-gradient text-white font-bold text-[12px] flex items-center justify-center shrink-0">0${idx+1}</div>
+          <div class="flex-1 min-w-0">
+            <div class="font-heading font-bold text-[13px] ${txt} truncate">${title}</div>
+            <div class="text-[11px] ${sub} mt-0.5 truncate">${meta}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full ${pill} text-[10px] font-bold ${dark?'text-cyan-300':'text-[#4F46E5]'} shrink-0">${badge}</span>
+        </div>`).join('')}
+      </div>
+      ${s.skeleton ? `<div class="${card} bento space-y-2"><div class="${dark?'skeleton':'skeleton-light'} h-3 w-3/4"></div><div class="${dark?'skeleton':'skeleton-light'} h-2.5 w-1/2"></div></div>` : ''}
+      <button class="w-full py-3.5 rounded-[22px] accent-gradient text-white font-bold text-[13px] accent-glow">${s.cta || 'Open Module →'}</button>
+    </div>
+  </div>${renderBottomNav(s.navTab || 'home', dark)}${renderHomeIndicator(dark)}`;
+}
+
+/* ============================================================
+   90 UNIQUE SCREENS × 2 THEMES = 180 ENTRIES
+   ============================================================ */
+const BASE_SCREENS = [
+  ['01','01-Auth','Splash & Bootstrap','സ്പ്ലാഷ് & ബൂട്ട്‌സ്ട്രാപ്പ്','/splash','Initialize app, token, SQLite & theme','GET /api/v1/app/bootstrap','Loading, Offline Ready, Force Update','splash'],
+  ['02','01-Auth','Onboarding Slide 1 — Bilingual PYQs','ഓൺബോർഡിംഗ് 1','/onboarding/1','Introduce 100k+ bilingual PYQs','Local','Default','auth'],
+  ['03','01-Auth','Onboarding Slide 2 — OMR Mocks','ഓൺബോർഡിംഗ് 2','/onboarding/2','Highlight timed OMR mock tests','Local','Default','auth'],
+  ['04','01-Auth','Onboarding Slide 3 — AI Mentor','ഓൺബോർഡിംഗ് 3','/onboarding/3','Showcase AI PSC Mentor & Alerts','Local','Default','auth'],
+  ['05','01-Auth','Language Picker','ഭാഷ തിരഞ്ഞെടുക്കുക','/onboarding/language','Select Malayalam or English primary','PUT /api/v1/user/locale','ML Selected, EN Selected','auth'],
+  ['06','01-Auth','OTP Verification','ഒ.ടി.പി സ്ഥിരീകരണം','/auth/otp','6-digit SMS OTP verification','POST /api/v1/auth/otp/verify','Enter, Resend, Error','auth'],
+  ['07','01-Auth','Create Account','അക്കൗണ്ട് സൃഷ്ടിക്കുക','/auth/register','New aspirant registration form','POST /api/v1/auth/register','Empty, Valid, Error','auth'],
+  ['08','01-Auth','Log In','ലോഗിൻ','/auth/login','Mobile OTP sign-in screen','POST /api/v1/auth/otp/send','Phone Entry, Error','auth'],
+  ['09','01-Auth','Forgot / Reset Phone','ഫോൺ റീസെറ്റ്','/auth/reset-phone','Recover registered mobile number','POST /api/v1/auth/recover','Step 1, Step 2','auth'],
+  ['10','01-Auth','Step 1: Choose Exam Type','പരീക്ഷാ വിഭാഗം','/onboarding/step-1','Choose PSC, SSC, RRB, NEET, KEAM','POST /api/v1/onboarding/type','Selected','list'],
+  ['11','01-Auth','Step 2: Choose Exams','പരീക്ഷകൾ തിരഞ്ഞെടുക്കുക','/onboarding/step-2','Multi-select target exams & primary','PUT /api/v1/me/exam-targets','Multi-Select','list'],
+  ['12','01-Auth','Step 3: District & Daily Goal','ജില്ലയും ദിനലക്ഷ്യവും','/onboarding/step-3','Home district & 180 min goal setup','PUT /api/v1/user/goals','Ready, Validation','auth'],
+
+  ['13','02-Home','Home Dashboard','ഹോം ഡാഷ്‌ബോർഡ്','/home','Akhil V V dashboard, 0/180 min goal, 8 tiles','GET /api/v1/home/dashboard','Loaded, Streak Active','home'],
+  ['14','02-Home','Home — Focus Study View','ഹോം ഫോക്കസ് വ്യൂ','/home/focus','Compact goal & active streak layout','GET /api/v1/home/dashboard','Loaded','home'],
+  ['15','02-Home','Global Bilingual Search','തിരയുക (മലയാളം/EN)','/search','Search PYQs, notes, alerts in ML/EN','GET /api/v1/search','Idle, Typing','list'],
+  ['16','02-Home','Search Results','തിരച്ചിൽ ഫലങ്ങൾ','/search/results','Grouped bilingual search matches','GET /api/v1/search?q=','Loaded','list'],
+  ['17','02-Home','Voice Search Active','വോയ്‌സ് തിരയൽ','/search/voice','Hands-free Malayalam/English voice orb','WS /api/v1/search/voice','Listening, Transcribed','ai'],
+  ['18','02-Home','Filter Search Results','ഫിൽട്ടർ ഫലങ്ങൾ','/search/filter','Filter by exam, year, subject','GET /api/v1/search/filter','Applied','list'],
+  ['19','02-Home','Empty Search State','ഫലങ്ങൾ ലഭ്യമല്ല','/search/empty','Zero-match recovery suggestions','Local','Empty','list'],
+  ['20','02-Home','Search History','തിരച്ചിൽ ചരിത്രം','/search/history','Recent queries with clear action','Local SQLite','Loaded','list'],
+
+  ['21','03-Exam-Syllabus','My Target Exams','എന്റെ ലക്ഷ്യ പരീക്ഷകൾ','/exams/targets','Multi-select PSC/SSC/RRB/NEET/KEAM','GET /api/v1/me/exam-targets','Multi-Select','list'],
+  ['22','03-Exam-Syllabus','Exam Detail & Pattern','പരീക്ഷാ പാറ്റേൺ','/exams/[id]','Marks, duration & -0.33 rules','GET /api/v1/exams/{id}','Loaded','list'],
+  ['23','03-Exam-Syllabus','Syllabus Tree','സിലബസ് ട്രീ','/exams/[id]/syllabus','Hierarchical subject/chapter tree','GET /api/v1/exams/{id}/syllabus','Expanded, Collapsed','list'],
+  ['24','03-Exam-Syllabus','Topic Study Hub','ടോപ്പിക്ക് പഠന കേന്ദ്രം','/topics/[id]','Notes, audio, PYQs & quiz hub','GET /api/v1/topics/{id}','Loaded','list'],
+  ['25','03-Exam-Syllabus','Exam Roadmap','പരീക്ഷാ റോഡ്മാപ്പ്','/exams/[id]/roadmap','4-stage study timeline','GET /api/v1/exams/{id}/roadmap','Active','list'],
+  ['26','03-Exam-Syllabus','Weightage Breakdown','വിഷയ ഭാര വിഭജനം','/exams/[id]/weightage','Subject marks & trend chart','GET /api/v1/exams/{id}/weightage','Loaded','analytics'],
+  ['27','03-Exam-Syllabus','Eligibility & Age Rules','യോഗ്യത & പ്രായപരിധി','/exams/[id]/eligibility','Qualification & relaxation guide','GET /api/v1/exams/{id}/eligibility','Loaded','list'],
+  ['28','03-Exam-Syllabus','Exam Calendar Timeline','പരീക്ഷാ കലണ്ടർ','/exams/calendar','Upcoming PSC/SSC/RRB dates','GET /api/v1/exams/calendar','Loaded','list'],
+  ['29','03-Exam-Syllabus','Subject Chapter List','അധ്യായ പട്ടിക','/subjects/[id]/chapters','Chapters with completion %','GET /api/v1/subjects/{id}/chapters','Loaded','list'],
+  ['30','03-Exam-Syllabus','Chapter Progress','അധ്യായ പുരോഗതി','/chapters/[id]/progress','Accuracy & time spent per chapter','GET /api/v1/chapters/{id}/progress','Loaded','analytics'],
+  ['31','03-Exam-Syllabus','Bookmarked Syllabus','ബുക്ക്മാർക്ക് സിലബസ്','/syllabus/bookmarks','Saved syllabus topics','GET /api/v1/syllabus/bookmarks','Loaded','list'],
+  ['32','03-Exam-Syllabus','PYQ Count per Topic','ടോപ്പിക്ക് PYQ എണ്ണം','/syllabus/pyq-count','Repeated PSC question frequency','GET /api/v1/syllabus/pyq-stats','Loaded','list'],
+  ['33','03-Exam-Syllabus','AI Syllabus Explainer','AI സിലബസ് വിശദീകരണം','/ai/syllabus','AI breakdown of tough topics','POST /api/v1/ai/syllabus','Streaming','ai'],
+  ['34','03-Exam-Syllabus','Exam Comparison Table','പരീക്ഷാ താരതമ്യം','/exams/compare','Compare LDC vs SSC vs RRB','GET /api/v1/exams/compare','Loaded','list'],
+
+  ['35','04-PYQ','PYQ Bank & Year Filter','മുൻവർഷ ചോദ്യ ബാങ്ക്','/pyq','100k+ PYQs filter by year/level','GET /api/v1/pyq/papers','Loaded','list'],
+  ['36','04-PYQ','PYQ Paper Set List','ചോദ്യപേപ്പർ സെറ്റുകൾ','/pyq/sets','Full 100-question verified sets','GET /api/v1/pyq/sets','Loaded','list'],
+  ['37','04-PYQ','Bilingual Q&A Study View','ചോദ്യോത്തര പഠനം','/pyq/study/[id]','SCERT citation + answer key','GET /api/v1/pyq/questions/{id}','Study Mode','qa'],
+  ['38','04-PYQ','Answer Revealed State','ഉത്തരം കാണിച്ച നില','/pyq/study/[id]/reveal','Green/red key highlight + proof','Local','Revealed','qa'],
+  ['39','04-PYQ','Bookmarked PYQs','ബുക്ക്മാർക്ക് ചോദ്യങ്ങൾ','/pyq/bookmarks','Saved difficult PYQs','GET /api/v1/pyq/bookmarks','Loaded','list'],
+  ['40','04-PYQ','PYQ by Subject','വിഷയ അടിസ്ഥാന PYQ','/pyq/subjects','History, Polity, Science sets','GET /api/v1/pyq/subjects','Loaded','list'],
+  ['41','04-PYQ','PYQ by Exam','പരീക്ഷ അടിസ്ഥാന PYQ','/pyq/exams','LDC, LGS, Secretariat, BFO','GET /api/v1/pyq/exams','Loaded','list'],
+  ['42','04-PYQ','Audio Narration Active','ഓഡിയോ വിവരണം സജീവം','/pyq/audio','Synced neural Malayalam voice','GET /api/v1/audio/pyq/{id}','Playing','audio'],
+  ['43','04-PYQ','Ask AI About Question','AI സംശയ നിവാരണം','/pyq/ask-ai','Instant AI distractor breakdown','POST /api/v1/ai/explain-question','Loaded','ai'],
+  ['44','04-PYQ','Report Error','പിശക് റിപ്പോർട്ട്','/pyq/report','Flag answer key or typo','POST /api/v1/pyq/report','Form','list'],
+  ['45','04-PYQ','Share Question','ചോദ്യം പങ്കിടുക','/pyq/share','Branded WhatsApp/IG card','Local','Preview','list'],
+  ['46','04-PYQ','PYQ Progress Stats','PYQ പുരോഗതി','/pyq/stats','Mastery & repetition metrics','GET /api/v1/pyq/stats','Loaded','analytics'],
+
+  ['47','05-Materials-Audio','Study Materials Library','പഠന സാമഗ്രി ലൈബ്രറി','/materials','SCERT notes, PDFs & capsules','GET /api/v1/materials','Loaded','list'],
+  ['48','05-Materials-Audio','Rich Study Notes Reader','കുറിപ്പ് വായന','/materials/notes/[id]','Bilingual distraction-free reader','GET /api/v1/notes/{id}','Reading','list'],
+  ['49','05-Materials-Audio','SCERT PDF Viewer','SCERT പി.ഡി.എഫ് വ്യൂവർ','/materials/pdf/[id]','Encrypted offline PDF canvas','GET /api/v1/pdf/{id}','Offline Ready','list'],
+  ['50','05-Materials-Audio','Audio Revision Hub','ഓഡിയോ റിവിഷൻ ഹബ്','/audio','Commute-friendly Malayalam series','GET /api/v1/audio/series','Loaded','audio'],
+  ['51','05-Materials-Audio','Audio Chapter List','ഓഡിയോ അധ്യായങ്ങൾ','/audio/chapters','Tracks with duration & offline badge','GET /api/v1/audio/chapters','Loaded','list'],
+  ['52','05-Materials-Audio','Neural Audio Player','ന്യൂറൽ ഓഡിയോ പ്ലെയർ','/audio/player','Full-screen player with speed/sleep','GET /api/v1/audio/tracks/{id}','Playing','audio'],
+  ['53','05-Materials-Audio','My Personal Notes','എന്റെ കുറിപ്പുകൾ','/notes/personal','User-created revision notes','GET /api/v1/user/notes','Loaded','list'],
+  ['54','05-Materials-Audio','Add / Edit Note','കുറിപ്പ് എഡിറ്റർ','/notes/edit','Create or update bilingual note','POST /api/v1/user/notes','Editing','auth'],
+  ['55','05-Materials-Audio','Highlight Note','ഹൈലൈറ്റ് ചെയ്തവ','/notes/highlights','Saved key textbook excerpts','GET /api/v1/user/highlights','Loaded','list'],
+  ['56','05-Materials-Audio','Audio Playlist Queue','പ്ലേലിസ്റ്റ് ക്യൂ','/audio/queue','Up-next revision tracks','Local','Loaded','list'],
+  ['57','05-Materials-Audio','Sleep Timer Sheet','സ്ലീപ്പ് ടൈമർ','/audio/sleep','15m / 30m / End of chapter','Local','Open','audio'],
+  ['58','05-Materials-Audio','Audio Speed Picker','വേഗത തിരഞ്ഞെടുക്കുക','/audio/speed','0.75x – 2.0x playback speed','Local','Open','audio'],
+  ['59','05-Materials-Audio','Offline Audio Pack','ഓഫ്‌ലൈൻ ഓഡിയോ പാക്ക്','/audio/offline','Downloaded MP3/AAC bundles','GET /api/v1/audio/offline','Downloaded','list'],
+  ['60','05-Materials-Audio','Podcast Series List','പോഡ്‌കാസ്റ്റ് പരമ്പര','/audio/podcasts','Daily 5-min Current Affairs pod','GET /api/v1/podcasts','Loaded','list'],
+
+  ['61','06-Mock-Exams','Mocks & Quizzes Hub','മോക്ക് ടെസ്റ്റ് ഹബ്','/mocks','Full-length OMR & custom drills','GET /api/v1/mocks','Loaded','list'],
+  ['62','06-Mock-Exams','Mock Test Instructions','പരീക്ഷാ നിർദ്ദേശങ്ങൾ','/mocks/[id]/instructions','100 Qs · 75m · -0.33 rules','GET /api/v1/mocks/{id}','Ready','list'],
+  ['63','06-Mock-Exams','Live OMR Exam Runner','ലൈവ് OMR പരീക്ഷ','/mocks/[id]/attempt','Timed OMR runner & bubble grid','POST /api/v1/mocks/{id}/submit','Active','omr'],
+  ['64','06-Mock-Exams','OMR Question Palette','OMR ചോദ്യ പാല്ലറ്റ്','/mocks/[id]/palette','1–100 color-coded status grid','Local','Open','omr'],
+  ['65','06-Mock-Exams','Submit Confirmation','സമർപ്പിക്കൽ സ്ഥിരീകരണം','/mocks/[id]/confirm','Answered/Review summary modal','Local','Modal','list'],
+  ['66','06-Mock-Exams','Mock Result & Scorecard','മോക്ക് ഫലവും സ്കോർകാർഡും','/mocks/[id]/result','Net score, rank & percentile','GET /api/v1/mocks/{id}/result','Published','analytics'],
+  ['67','06-Mock-Exams','Solution Review','ഉത്തര വിശകലനം','/mocks/[id]/solutions','Wrong/Skipped filter & SCERT proof','GET /api/v1/mocks/{id}/solutions','Loaded','qa'],
+  ['68','06-Mock-Exams','Topic Drill Runner','ടോപ്പിക്ക് ഡ്രിൽ','/quizzes/drill','Instant-feedback rapid quiz','POST /api/v1/quizzes/drill','Active','qa'],
+
+  ['69','07-Daily-Quiz','Daily Current Affairs Quiz','ഇന്നത്തെ ഡെയ്‌ലി ക്വിസ്','/daily-quiz','15 Qs daily streak challenge','GET /api/v1/daily-quiz/today','Live','qa'],
+  ['70','07-Daily-Quiz','Daily Leaderboard','പ്രതിദിന റാങ്ക് പട്ടിക','/daily-quiz/leaderboard','All-Kerala & district ranks','GET /api/v1/daily-quiz/ranks','Loaded','analytics'],
+  ['71','07-Daily-Quiz','1v1 Battle Lobby','1v1 ക്വിസ് ബാറ്റിൽ','/battle/lobby','Challenge peers in real time','WS /api/v1/battle','Waiting','list'],
+  ['72','07-Daily-Quiz','Streak & Rewards','സ്ട്രീക്ക് & റിവാർഡുകൾ','/rewards','Badges, fire streak & XP','GET /api/v1/rewards','Loaded','analytics'],
+
+  ['73','08-Analytics','Performance Analytics','പഠന വിശകലനം','/analytics','Accuracy, trend & weak areas','GET /api/v1/analytics/overview','Loaded','analytics'],
+  ['74','08-Analytics','Subject Accuracy & Weak Areas','വിഷയ കൃത്യത','/analytics/subjects','Color-coded mastery bars','GET /api/v1/analytics/subjects','Loaded','analytics'],
+  ['75','08-Analytics','Spaced Repetition Flashcards','ഫ്ലാഷ് കാർഡുകൾ','/revision/flashcards','SM-2 active recall flip cards','GET /api/v1/flashcards/due','Front/Flip','qa'],
+  ['76','08-Analytics','Focus Study Timer','ഫോക്കസ് ടൈമർ','/progress/timer','Pomodoro 25/45/60m session','POST /api/v1/study-sessions','Running','audio'],
+
+  ['77','09-AI-Assistant','AI Mentor Chat','AI പഠന സഹായി','/ai','Bilingual RAG mentor with chips','POST /api/v1/ai/chat','Streaming','ai'],
+  ['78','09-AI-Assistant','AI Smart Study Planner','AI പഠന പ്ലാനർ','/ai/planner','Adaptive daily schedule','POST /api/v1/ai/study-plan','Generated','list'],
+  ['79','09-AI-Assistant','AI Revision Summarizer','AI സംഗ്രഹ കുറിപ്പ്','/ai/summarize','60-sec bullet summary','POST /api/v1/ai/summarize','Loaded','ai'],
+  ['80','09-AI-Assistant','AI Quota & Paywall','AI ക്വാട്ട','/ai/quota','20 free / 100 Pro queries/day','GET /api/v1/ai/usage','Loaded','analytics'],
+
+  ['81','10-PSC-Notifications','PSC Alerts Feed','കേരള പി.എസ്.സി അറിയിപ്പുകൾ','/psc-alerts','Verified Gazette notifications','GET /api/v1/psc-alerts','Loaded','list'],
+  ['82','10-PSC-Notifications','Notification Detail & Dates','വിജ്ഞാപന വിശദാംശങ്ങൾ','/psc-alerts/[id]','Cat. No., age, qualification & PDF','GET /api/v1/psc-alerts/{id}','Verified','list'],
+  ['83','10-PSC-Notifications','Official Gazette PDF','ഔദ്യോഗിക ഗസറ്റ് PDF','/psc-alerts/[id]/pdf','Highlighted paragraph citations','GET /api/v1/psc-alerts/{id}/pdf','Offline','list'],
+  ['84','10-PSC-Notifications','Hall Ticket & Checklist','ഹാൾ ടിക്കറ്റ്','/psc-alerts/hall-ticket','Thulasi alert & exam checklist','GET /api/v1/hall-tickets','Available','list'],
+
+  ['85','11-Offline','Offline Downloads Manager','ഓഫ്‌ലൈൻ മാനേജർ','/offline','SQLite packs & 142 MB storage','GET /api/v1/offline/packages','Synced','list'],
+  ['86','11-Offline','Sync Pending & Complete','സിങ്ക് നില','/offline/sync','Auto-sync offline mock attempts','POST /api/v1/sync/batch','Pending/Done','analytics'],
+
+  ['87','12-Profile-Settings','Profile & Account Hub','എന്റെ പ്രൊഫൈൽ','/profile','Avatar, Passkey & toggles','GET /api/v1/user/profile','Loaded','profile'],
+  ['88','12-Profile-Settings','Privacy & Support','സ്വകാര്യത & സപ്പോർട്ട്','/profile/privacy','DPDP 2023 & help tickets','DELETE /api/v1/user/account','Loaded','profile'],
+
+  ['89','13-Monetization','Akhilam Pro Plans & Paywall','അഖിലം പ്രോ പ്ലാനുകൾ','/subscription','Annual ₹899/yr · Save 55%','GET /api/v1/subscriptions/plans','Paywall','list'],
+
+  ['90','14-Future-Phase2','Community Feed & Live Batches','കമ്മ്യൂണിറ്റി & ലൈവ് ക്ലാസ്','/community','Doubt forum, groups & HLS live','GET /api/v1/community/groups','Loaded','ai']
+];
+
+const SCREENS = [];
+BASE_SCREENS.forEach(([num, module, name, ml, route, purpose, api, states, type]) => {
+  ['Light','Dark'].forEach(theme => {
+    const dark = theme === 'Dark';
+    const suf = dark ? 'D' : 'L';
+    const id = `MOB-0${num}-${suf}`;
+    const obj = { id, baseId: `MOB-0${num}`, module, name, ml, route, purpose, api, states, theme, dark, type };
+    obj.render = () => `<div class="phone ${dark ? 'dark' : ''}">${buildScreenBody(obj, dark)}</div>`;
+    SCREENS.push(obj);
+  });
+});
+
+/* ============================================================
+   STUDIO CONTROLLER
+   ============================================================ */
+let state = { idx: 0, theme: 'ALL', module: 'ALL', q: '', view: 'inspector' };
+
+function getFiltered() {
+  const q = state.q.trim().toLowerCase();
+  return SCREENS.filter(s =>
+    (state.theme === 'ALL' || s.theme === state.theme) &&
+    (state.module === 'ALL' || s.module === state.module) &&
+    (!q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || s.ml.includes(q) || s.module.toLowerCase().includes(q))
+  );
+}
+
+function populateModules() {
+  const mods = [...new Set(SCREENS.map(s => s.module))];
+  const sel = document.getElementById('moduleFilter');
+  mods.forEach(m => {
+    const cnt = SCREENS.filter(s => s.module === m).length;
+    const opt = document.createElement('option');
+    opt.value = m; opt.textContent = `${m} (${cnt})`;
+    sel.appendChild(opt);
+  });
+}
+
+function renderSidebar() {
+  const list = getFiltered();
+  const el = document.getElementById('sidebar');
+  el.innerHTML = list.map(s => {
+    const active = SCREENS[state.idx]?.id === s.id;
+    return `<button onclick="openById('${s.id}')" class="w-full text-left px-3 py-2 rounded-xl transition flex items-center justify-between gap-2 ${active ? 'bg-indigo-600/30 border border-indigo-400/50 text-white' : 'hover:bg-white/5 text-slate-300 border border-transparent'}">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono text-[10px] font-bold ${s.dark?'text-cyan-300':'text-amber-300'}">${s.id}</span>
+          <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300">${s.theme}</span>
+        </div>
+        <div class="text-[11.5px] font-semibold truncate mt-0.5">${s.name}</div>
+      </div>
+      <span class="text-[9px] text-slate-500 shrink-0">${s.module.slice(0,2)}</span>
+    </button>`;
+  }).join('');
+}
+
+function renderInspector() {
+  const s = SCREENS[state.idx];
+  const n = String(state.idx + 1).padStart(3, '0');
+  document.getElementById('counter').textContent = `${n} / ${SCREENS.length} • ${s.baseId} · ${s.theme}`;
+  document.getElementById('phoneMount').innerHTML = s.render();
+  document.getElementById('specPanel').innerHTML = `
+    <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 font-mono text-[11px] font-bold">${s.id}</span>
+          <span class="px-2 py-0.5 rounded-md bg-white/10 text-[10.5px] font-semibold">${s.theme}</span>
+        </div>
+        <h2 class="font-heading font-extrabold text-[18px] text-white mt-2">${s.name}</h2>
+        <div class="ml-text text-[12px] text-cyan-300">${s.ml}</div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">393×852</span>
+    </div>
+    <div class="space-y-2.5 text-[12px]">
+      <div><span class="section-label text-slate-400">MODULE</span><div class="text-white font-semibold mt-0.5">${s.module}</div></div>
+      <div><span class="section-label text-slate-400">ROUTE</span><div class="font-mono text-cyan-300 text-[11.5px] mt-0.5">${s.route}</div></div>
+      <div><span class="section-label text-slate-400">PURPOSE</span><div class="text-slate-200 mt-0.5 leading-relaxed">${s.purpose}</div></div>
+      <div><span class="section-label text-slate-400">API ENDPOINT</span><div class="font-mono text-indigo-300 text-[11px] mt-0.5">${s.api}</div></div>
+      <div><span class="section-label text-slate-400">STATES</span><div class="flex flex-wrap gap-1.5 mt-1">${s.states.split(',').map(st=>`<span class="px-2.5 py-1 rounded-full bg-white/10 text-[10.5px] text-slate-200">${st.trim()}</span>`).join('')}</div></div>
+    </div>
+    <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-400/25 text-[11px] text-slate-300 leading-relaxed">
+      <strong class="text-indigo-300">Liquid Glass 2026:</strong> Frosted 24px backdrop blur, inner top highlight, Indigo→Cyan accent gradient, WCAG 2.2 AA contrast, Plus Jakarta Sans / Inter / Noto Sans Malayalam.
+    </div>`;
+}
+
+function renderGrid() {
+  const list = getFiltered();
+  document.getElementById('gridCount').textContent = `(${list.length} shown)`;
+  document.getElementById('galleryGrid').innerHTML = list.map(s => `
+    <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="openById('${s.id}');setView('inspector')">
+      <div class="mini-wrap"><div class="mini-scale">${s.render()}</div></div>
+      <div class="text-center max-w-[220px]">
+        <div class="font-mono text-[10px] font-bold ${s.dark?'text-cyan-300':'text-amber-300'}">${s.id} · ${s.theme}</div>
+        <div class="text-[11px] font-semibold text-white truncate">${s.name}</div>
+      </div>
+    </div>`).join('');
+}
+
+function openById(id) {
+  const i = SCREENS.findIndex(s => s.id === id);
+  if (i >= 0) { state.idx = i; renderSidebar(); renderInspector(); }
+}
+
+function stepScreen(delta) {
+  const list = getFiltered();
+  if (!list.length) return;
+  const curId = SCREENS[state.idx].id;
+  let pos = list.findIndex(s => s.id === curId);
+  pos = (pos + delta + list.length) % list.length;
+  openById(list[pos].id);
+}
+
+function setThemeFilter(t) {
+  state.theme = t;
+  ['tAll','tLight','tDark'].forEach(id => document.getElementById(id).className = 'px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white');
+  const active = t === 'ALL' ? 'tAll' : t === 'Light' ? 'tLight' : 'tDark';
+  document.getElementById(active).className = 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white';
+  onFilterChange();
+}
+
+function onFilterChange() {
+  state.module = document.getElementById('moduleFilter').value;
+  state.q = document.getElementById('searchInput').value;
+  renderSidebar();
+  if (state.view === 'grid') renderGrid();
+}
+
+function setView(v) {
+  state.view = v;
+  document.getElementById('inspectorView').classList.toggle('hidden', v !== 'inspector');
+  document.getElementById('gridView').classList.toggle('hidden', v !== 'grid');
+  document.getElementById('vInsp').className = v === 'inspector' ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white' : 'px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white';
+  document.getElementById('vGrid').className = v === 'grid' ? 'px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white' : 'px-3 py-1.5 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white';
+  if (v === 'grid') renderGrid(); else renderInspector();
+}
+
+populateModules();
+renderSidebar();
+const homeIdx = SCREENS.findIndex(s => s.id === 'MOB-013-L');
+if (homeIdx >= 0) state.idx = homeIdx;
+renderInspector();
+</script>
+</body>
+</html>

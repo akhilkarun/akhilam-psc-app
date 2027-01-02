@@ -109,7 +109,11 @@ export const mockExamApiService = {
   ): Promise<MockAttemptResult> {
     const res = await apiRequest<ApiSuccessEnvelope<MockAttemptResult>>(
       `/api/v1/mock-exam-attempts/${attemptId}/submit`,
-      { method: 'POST', body: payload },
+      {
+        method: 'POST',
+        idempotencyKey: `mock-submit-${attemptId}`,
+        body: payload,
+      },
     );
     return res.data;
   },

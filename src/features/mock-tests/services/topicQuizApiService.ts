@@ -47,7 +47,11 @@ export const topicQuizApiService = {
   ): Promise<TopicQuizResult> {
     const res = await apiRequest<ApiSuccessEnvelope<TopicQuizResult>>(
       `/api/v1/topic-quizzes/${quizId}/submit`,
-      { method: 'POST', body: payload },
+      {
+        method: 'POST',
+        idempotencyKey: `topic-submit-${quizId}`,
+        body: payload,
+      },
     );
     return res.data;
   },

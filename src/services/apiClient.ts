@@ -3,6 +3,7 @@ import { appConfig } from '../config/app.config';
 import { useAppStore } from '../store/appStore';
 import { useAuthStore } from '../stores/authStore';
 import type { ApiError, ApiSuccessEnvelope } from '../types';
+import { createIdempotencyKey } from '../utils/actionGuard';
 
 export type RequestOptions<T> = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -12,9 +13,62 @@ export type RequestOptions<T> = {
   timeoutMs?: number;
   auth?: boolean;
   idempotencyKey?: string;
+  /** Controls in-flight request deduplication. Defaults to true for GET and critical mutations. */
+  dedupe?: boolean;
   skipRefresh?: boolean;
   validate?: (payload: unknown) => T;
 };
+
+const IDEMPOTENT_MUTATION_PATTERNS: readonly RegExp[] = [
+  /\/mock-exams\/[^/]+\/start$/,
+  /\/mock-exam-attempts\/[^/]+\/submit$/,
+  /\/daily-quiz\/[^/]+\/submit$/,
+  /\/topic-quizzes\/generate$/,
+  /\/topic-quizzes\/[^/]+\/submit$/,
+  /\/sync\/batch$/,
+  /\/user\/account-deletion$/,
+  /\/user\/data-export$/,
+  /\/questions\/[^/]+\/reports$/,
+  /\/community\/threads$/,
+  /\/communities$/,
+  /\/communities\/[^/]+\/messages$/,
+  /\/communities\/[^/]+\/posts$/,
+  /\/posts\/[^/]+\/replies$/,
+  /\/reports$/,
+];
+
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
+function isCriticalIdempotentMutation(method: string, path: string): boolean {
+  if (method === 'GET' || method === 'HEAD') {
+    return false;
+  }
+  const cleanPath = path.split('?')[0].replace(/\/+$/, '');
+  return IDEMPOTENT_MUTATION_PATTERNS.some((pattern) => pattern.test(cleanPath));
+}
+
+function buildDedupeKey(
+  method: string,
+  url: string,
+  userId: string | number | null | undefined,
+  body: unknown,
+  idempotencyKey?: string,
+): string | null {
+  if (body instanceof FormData) {
+    return null;
+  }
+  const actor = userId ? String(userId) : 'anon';
+  let bodyPart = '';
+  if (body !== undefined) {
+    try {
+      bodyPart = JSON.stringify(body);
+    } catch {
+      return null;
+    }
+  }
+  const keyPart = idempotencyKey ? `|ik:${idempotencyKey}` : '';
+  return `${actor}|${method}|${url}|${bodyPart}${keyPart}`;
+}
 
 const HTTP_ERROR_MESSAGES: Record<number, { code: string; message: string }> = {
   401: { code: 'UNAUTHORIZED', message: 'Your session is invalid or expired. Please sign in again.' },
@@ -189,95 +243,133 @@ export async function apiRequest<T>(path: string, options: RequestOptions<T> = {
     throw normalizeApiError(new Error('API base URL is not configured'), 0);
   }
 
+  const method = (options.method ?? 'GET').toUpperCase() as NonNullable<RequestOptions<T>['method']>;
+  const fullUrl = buildUrl(path, options.query);
   const authState = useAuthStore.getState();
-  const appState = useAppStore.getState();
-  const deviceUuid = authState.deviceUuid ?? (await authState.ensureDeviceUuid().catch(() => null));
-  const useAuth = options.auth !== false && Boolean(authState.accessToken);
-  const platformName = Platform.OS === 'ios' ? 'ios' : 'android';
+  const isCriticalMutation = isCriticalIdempotentMutation(method, path);
+  const shouldDedupe =
+    options.dedupe !== false &&
+    (method === 'GET' || isCriticalMutation || Boolean(options.idempotencyKey));
+  const resolvedIdempotencyKey =
+    options.idempotencyKey ?? (isCriticalMutation ? createIdempotencyKey('akh') : undefined);
 
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'Accept-Language': appState.language || 'en',
-    'X-App-Platform': platformName,
-    'X-App-Version': appConfig.installedVersion,
-    ...(deviceUuid ? { 'X-Device-Id': deviceUuid } : {}),
-    ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
-    ...options.headers,
-  };
+  const dedupeKey = shouldDedupe
+    ? buildDedupeKey(method, fullUrl, authState.user?.id, options.body, options.idempotencyKey)
+    : null;
 
-  if (options.body !== undefined && !(options.body instanceof FormData)) {
-    headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
+  if (dedupeKey && inFlightRequests.has(dedupeKey)) {
+    return inFlightRequests.get(dedupeKey) as Promise<T>;
   }
 
-  if (useAuth && authState.accessToken && !headers.Authorization) {
-    headers.Authorization = `Bearer ${authState.accessToken}`;
-  }
+  const execute = async (): Promise<T> => {
+    const currentAuth = useAuthStore.getState();
+    const appState = useAppStore.getState();
+    const deviceUuid =
+      currentAuth.deviceUuid ?? (await currentAuth.ensureDeviceUuid().catch(() => null));
+    const useAuth = options.auth !== false && Boolean(currentAuth.accessToken);
+    const platformName = Platform.OS === 'ios' ? 'ios' : 'android';
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(
-    () => controller.abort(),
-    options.timeoutMs ?? appConfig.requestTimeoutMs,
-  );
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Accept-Language': appState.language || 'en',
+      'X-App-Platform': platformName,
+      'X-App-Version': appConfig.installedVersion,
+      ...(deviceUuid ? { 'X-Device-Id': deviceUuid } : {}),
+      ...(resolvedIdempotencyKey ? { 'Idempotency-Key': resolvedIdempotencyKey } : {}),
+      ...options.headers,
+    };
 
-  try {
-    const response = await fetch(buildUrl(path, options.query), {
-      method: options.method ?? 'GET',
-      headers,
-      body:
-        options.body === undefined
-          ? undefined
-          : options.body instanceof FormData
-            ? options.body
-            : JSON.stringify(options.body),
-      signal: controller.signal,
-    });
-
-    if (
-      response.status === 401 &&
-      !options.skipRefresh &&
-      options.auth !== false &&
-      authState.refreshToken &&
-      !path.includes('/auth/token/refresh')
-    ) {
-      clearTimeout(timeoutId);
-      const refreshed = await tryRefreshSession();
-      if (refreshed) {
-        return apiRequest<T>(path, { ...options, skipRefresh: true });
-      }
+    if (options.body !== undefined && !(options.body instanceof FormData)) {
+      headers['Content-Type'] = headers['Content-Type'] ?? 'application/json';
     }
 
-    let json: unknown;
+    if (useAuth && currentAuth.accessToken && !headers.Authorization) {
+      headers.Authorization = `Bearer ${currentAuth.accessToken}`;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      options.timeoutMs ?? appConfig.requestTimeoutMs,
+    );
+
     try {
-      json = await response.json();
-    } catch {
+      const response = await fetch(fullUrl, {
+        method,
+        headers,
+        body:
+          options.body === undefined
+            ? undefined
+            : options.body instanceof FormData
+              ? options.body
+              : JSON.stringify(options.body),
+        signal: controller.signal,
+      });
+
+      if (
+        response.status === 401 &&
+        !options.skipRefresh &&
+        options.auth !== false &&
+        currentAuth.refreshToken &&
+        !path.includes('/auth/token/refresh')
+      ) {
+        clearTimeout(timeoutId);
+        const refreshed = await tryRefreshSession();
+        if (refreshed) {
+          return apiRequest<T>(path, {
+            ...options,
+            idempotencyKey: resolvedIdempotencyKey,
+            dedupe: false,
+            skipRefresh: true,
+          });
+        }
+      }
+
+      let json: unknown;
+      try {
+        json = await response.json();
+      } catch {
+        if (!response.ok) {
+          throw normalizeApiError(new Error(`HTTP ${response.status}`), response.status);
+        }
+        throw normalizeApiError(new Error('INVALID_JSON'), response.status);
+      }
+
       if (!response.ok) {
+        const parsed = parseServerErrorPayload(json, response.status);
+        if (parsed) {
+          const apiError: ApiError = {
+            status: response.status,
+            code: parsed.code,
+            message: parsed.message,
+            isNetworkError: false,
+            fieldErrors: parsed.fieldErrors,
+            requestId: parsed.requestId,
+          };
+          throw apiError;
+        }
         throw normalizeApiError(new Error(`HTTP ${response.status}`), response.status);
       }
-      throw normalizeApiError(new Error('INVALID_JSON'), response.status);
-    }
 
-    if (!response.ok) {
-      const parsed = parseServerErrorPayload(json, response.status);
-      if (parsed) {
-        const apiError: ApiError = {
-          status: response.status,
-          code: parsed.code,
-          message: parsed.message,
-          isNetworkError: false,
-          fieldErrors: parsed.fieldErrors,
-          requestId: parsed.requestId,
-        };
-        throw apiError;
+      return options.validate ? options.validate(json) : (json as T);
+    } catch (error) {
+      throw normalizeApiError(error);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
+  const promise = execute();
+  if (dedupeKey) {
+    inFlightRequests.set(dedupeKey, promise);
+    const cleanup = () => {
+      if (inFlightRequests.get(dedupeKey) === promise) {
+        inFlightRequests.delete(dedupeKey);
       }
-      throw normalizeApiError(new Error(`HTTP ${response.status}`), response.status);
-    }
-
-    return options.validate ? options.validate(json) : (json as T);
-  } catch (error) {
-    throw normalizeApiError(error);
-  } finally {
-    clearTimeout(timeoutId);
+    };
+    promise.then(cleanup, cleanup);
   }
+  return promise;
 }
 
 export function unwrapData<T>(envelope: ApiSuccessEnvelope<T>): T {

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { type Href, useLocalSearchParams } from 'expo-router';
-import { AppHeader, LanguageToggle } from '../src/components/ui/AppPrimitives';
+import { AppHeader } from '../src/components/ui/AppPrimitives';
 import { getScreenMeta, isValidScreenId, type ScreenId } from '../src/config/routes';
 import { AiBilingualChatScreen } from '../src/features/ai-mentor/AiBilingualChatScreen';
 import { AiExplanationsScreen } from '../src/features/ai-mentor/AiExplanationsScreen';
@@ -97,15 +97,18 @@ export default function ScreenRoute() {
   const header = hideHeader ? undefined : (
     <AppHeader
       title={meta.title}
-      subtitle={meta.code}
       showBack={showBack}
       fallbackHref={meta.category === 'auth' ? ('/login' as Href) : ('/C1' as Href)}
-      right={<LanguageToggle />}
     />
   );
 
   return (
-    <AppShell currentScreen={screen} hideNav={meta.hideNav} header={header}>
+    <AppShell
+      currentScreen={screen}
+      hideNav={meta.hideNav}
+      disableTopSafeArea={screen === 'C1'}
+      header={header}
+    >
       <ScreenComponent />
     </AppShell>
   );

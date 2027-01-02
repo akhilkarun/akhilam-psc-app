@@ -1,15 +1,29 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { type Href, useRouter } from 'expo-router';
 import {
+  BarChart3,
   Bell,
+  Bookmark,
   ChevronRight,
   Crown,
   Download,
   Globe,
+  History,
   LogOut,
   MessageCircle,
+  Palette,
   ShieldAlert,
   Target,
 } from 'lucide-react-native';
@@ -28,18 +42,23 @@ type MenuRow = {
   label: string;
   subtitle?: string;
   icon: ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-  iconColor: string;
-  iconBg: string;
-  textColor?: string;
-  chevronColor?: string;
+  tone?: 'default' | 'accent' | 'danger';
+  swatches?: readonly string[];
   onPress: () => void;
+};
+
+type MenuSection = {
+  id: string;
+  title: string;
+  rows: readonly MenuRow[];
 };
 
 export function ProfileSettingsScreen() {
   const router = useRouter();
-  const { dark, colors, spacing } = useAppTheme();
+  const { colors, definition, radius, spacing } = useAppTheme();
   const language = useAppStore((state) => state.language);
   const authUser = useAuthStore((state) => state.user);
+  const isMl = language === 'ml';
 
   const [profile, setProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,13 +84,12 @@ export function ProfileSettingsScreen() {
 
   const confirmLogout = useCallback(() => {
     if (logoutInFlightRef.current || loggingOut) return;
-    const title = language === 'ml' ? 'ലോഗൗട്ട് ചെയ്യണോ?' : 'Log Out';
-    const message =
-      language === 'ml'
-        ? 'നിങ്ങളുടെ അക്കൗണ്ടിൽ നിന്ന് ലോഗൗട്ട് ചെയ്യാൻ ഉറപ്പാണോ?'
-        : 'Are you sure you want to log out of your account?';
-    const cancelText = language === 'ml' ? 'റദ്ദാക്കുക' : 'Cancel';
-    const confirmText = language === 'ml' ? 'ലോഗൗട്ട്' : 'Log Out';
+    const title = isMl ? 'ലോഗൗട്ട് ചെയ്യണോ?' : 'Log Out';
+    const message = isMl
+      ? 'നിങ്ങളുടെ അക്കൗണ്ടിൽ നിന്ന് ലോഗൗട്ട് ചെയ്യാൻ ഉറപ്പാണോ?'
+      : 'Are you sure you want to log out of your account?';
+    const cancelText = isMl ? 'റദ്ദാക്കുക' : 'Cancel';
+    const confirmText = isMl ? 'ലോഗൗട്ട്' : 'Log Out';
 
     if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.confirm === 'function') {
       if (window.confirm(`${title}\n\n${message}`)) {
@@ -90,7 +108,7 @@ export function ProfileSettingsScreen() {
         },
       },
     ]);
-  }, [language, loggingOut, performLogout]);
+  }, [isMl, loggingOut, performLogout]);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -111,103 +129,170 @@ export function ProfileSettingsScreen() {
 
   if (loading && !profile && !authUser) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
-        <LoadingState message="Loading profile..." />
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.canvas }}>
+        <LoadingState message={isMl ? 'പ്രൊഫൈൽ ലോഡ് ചെയ്യുന്നു...' : 'Loading profile...'} />
       </View>
     );
   }
 
   if (error && !profile && !authUser) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.md }}>
-        <ErrorState title="Profile Unavailable" message={error} onRetry={loadProfile} />
+      <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.canvas }}>
+        <ErrorState
+          title={isMl ? 'പ്രൊഫൈൽ ലഭ്യമല്ല' : 'Profile Unavailable'}
+          message={error}
+          onRetry={loadProfile}
+        />
       </View>
     );
   }
 
   const displayName = profile?.name ?? authUser?.name ?? 'Student';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || 'S';
   const contactOrQual = profile?.mobile ?? profile?.email ?? profile?.qualification?.toUpperCase();
   const subtitle =
-    [contactOrQual, profile?.district].filter(Boolean).join(' • ') ||
+    [contactOrQual, profile?.district].filter(Boolean).join(' · ') ||
     (profile?.is_guest ? 'Guest Account' : 'Verified Account');
 
-  const rows: readonly MenuRow[] = [
+  const sections: readonly MenuSection[] = [
     {
-      id: 'goals',
-      label: language === 'ml' ? 'പരീക്ഷാ ലക്ഷ്യങ്ങളും ദൈനംദിന ടാർഗെറ്റും' : 'Target Exams & Daily Goals',
-      subtitle: profile?.goals?.daily_minutes ? `${profile.goals.daily_minutes} mins/day` : undefined,
-      icon: Target,
-      iconColor: '#E11D48',
-      iconBg: dark ? '#3B0D19' : '#FFF1F2',
-      onPress: () => router.push('/profile/goals' as Href),
+      id: 'learning',
+      title: isMl ? 'പഠനം & പ്രകടനം' : 'Learning & Progress',
+      rows: [
+        {
+          id: 'analytics',
+          label: isMl ? 'പ്രകടന റിപ്പോർട്ട്' : 'Performance Analytics',
+          subtitle: isMl ? 'കൃത്യത & മോക്ക് സ്കോർ പുരോഗതി' : 'Accuracy, score trend & weak topics',
+          icon: BarChart3,
+          onPress: () => router.push('/K1' as Href),
+        },
+        {
+          id: 'goals',
+          label: isMl ? 'പരീക്ഷാ ലക്ഷ്യങ്ങളും ദൈനംദിന ടാർഗെറ്റും' : 'Target Exams & Daily Goals',
+          subtitle: profile?.goals?.daily_minutes ? `${profile.goals.daily_minutes} mins/day` : undefined,
+          icon: Target,
+          onPress: () => router.push('/profile/goals' as Href),
+        },
+        {
+          id: 'bookmarks',
+          label: isMl ? 'ബുക്ക്‌മാർക്കുകൾ' : 'Bookmarks',
+          subtitle: isMl ? 'സൂക്ഷിച്ച നോട്ടുകളും ചോദ്യങ്ങളും' : 'Saved notes, audio & questions',
+          icon: Bookmark,
+          onPress: () => router.push('/bookmarks' as Href),
+        },
+        {
+          id: 'history',
+          label: isMl ? 'പഠന ചരിത്രം' : 'Learning History',
+          subtitle: isMl ? 'ക്ലാസുകളും മോക്ക് ശ്രമങ്ങളും' : 'Recent videos, audio & exams',
+          icon: History,
+          onPress: () => router.push('/learning-history' as Href),
+        },
+        {
+          id: 'downloads',
+          label: isMl ? 'ഓഫ്‌ലൈൻ ഡൗൺലോഡുകൾ' : 'Offline Downloads & Sync',
+          icon: Download,
+          onPress: () => router.push('/E7' as Href),
+        },
+      ],
     },
     {
-      id: 'preferences',
-      label: language === 'ml' ? 'ഭാഷ, ഓഡിയോ & തീം' : 'Language, Audio & Theme',
-      icon: Globe,
-      iconColor: '#0284C7',
-      iconBg: dark ? '#0C2D48' : '#E0F2FE',
-      onPress: () => router.push('/profile/preferences' as Href),
+      id: 'settings',
+      title: isMl ? 'ക്രമീകരണങ്ങൾ' : 'Settings',
+      rows: [
+        {
+          id: 'appearance',
+          label: isMl ? 'തീം & രൂപകൽപ്പന' : 'Appearance',
+          subtitle: isMl ? definition.shortNameMl : definition.shortName,
+          icon: Palette,
+          swatches: [colors.primary, colors.secondaryBrand, colors.accent],
+          onPress: () => router.push('/profile/appearance' as Href),
+        },
+        {
+          id: 'preferences',
+          label: isMl ? 'ഭാഷ, ഓഡിയോ & ഡൗൺലോഡ്' : 'Language, Audio & Downloads',
+          icon: Globe,
+          onPress: () => router.push('/profile/preferences' as Href),
+        },
+        {
+          id: 'notifications',
+          label: isMl ? 'നോട്ടിഫിക്കേഷൻ മുൻഗണനകൾ' : 'Notification Preferences',
+          icon: Bell,
+          onPress: () => router.push('/M9' as Href),
+        },
+      ],
     },
     {
-      id: 'subscription',
-      label: language === 'ml' ? 'അഖിലം പ്രോ സബ്സ്ക്രിപ്ഷൻ' : 'Akhilam Pro Subscription',
-      icon: Crown,
-      iconColor: '#EA580C',
-      iconBg: dark ? '#431407' : '#FFF7ED',
-      textColor: dark ? '#FB923C' : '#EA580C',
-      chevronColor: dark ? '#FB923C' : '#EA580C',
-      onPress: () => router.push('/subscription/manage' as Href),
-    },
-    {
-      id: 'downloads',
-      label: language === 'ml' ? 'ഓഫ്‌ലൈൻ ഡൗൺലോഡുകളും സിങ്കും' : 'Offline Downloads & Sync',
-      icon: Download,
-      iconColor: '#4F46E5',
-      iconBg: dark ? '#1E1B4B' : '#EEF2FF',
-      onPress: () => router.push('/E7' as Href),
-    },
-    {
-      id: 'notifications',
-      label: language === 'ml' ? 'നോട്ടിഫിക്കേഷൻ മുൻഗണനകൾ' : 'Notification Preferences',
-      icon: Bell,
-      iconColor: '#D97706',
-      iconBg: dark ? '#451A03' : '#FFFBEB',
-      onPress: () => router.push('/M9' as Href),
-    },
-    {
-      id: 'help',
-      label: language === 'ml' ? 'സഹായവും സപ്പോർട്ടും' : 'Help & Support',
-      icon: MessageCircle,
-      iconColor: '#7C3AED',
-      iconBg: dark ? '#2E1065' : '#F5F3FF',
-      onPress: () => router.push('/L10' as Href),
-    },
-    {
-      id: 'privacy',
-      label: language === 'ml' ? 'സ്വകാര്യതയും അക്കൗണ്ട് ഡിലീഷനും' : 'Privacy & Account Deletion',
-      icon: ShieldAlert,
-      iconColor: '#DC2626',
-      iconBg: dark ? '#450A0A' : '#FEF2F2',
-      textColor: dark ? '#F87171' : '#DC2626',
-      chevronColor: dark ? '#F87171' : '#DC2626',
-      onPress: () => router.push('/profile/privacy' as Href),
+      id: 'account',
+      title: isMl ? 'അക്കൗണ്ട് & സഹായം' : 'Account & Support',
+      rows: [
+        {
+          id: 'subscription',
+          label: isMl ? 'അഖിലം പ്രോ സബ്സ്ക്രിപ്ഷൻ' : 'Akhilam Pro Membership',
+          icon: Crown,
+          tone: 'accent',
+          onPress: () => router.push('/subscription/manage' as Href),
+        },
+        {
+          id: 'help',
+          label: isMl ? 'സഹായവും സപ്പോർട്ടും' : 'Help & Support',
+          icon: MessageCircle,
+          onPress: () => router.push('/L10' as Href),
+        },
+        {
+          id: 'privacy',
+          label: isMl ? 'സ്വകാര്യതയും അക്കൗണ്ട് ഡിലീഷനും' : 'Privacy & Account Deletion',
+          icon: ShieldAlert,
+          tone: 'danger',
+          onPress: () => router.push('/profile/privacy' as Href),
+        },
+      ],
     },
   ];
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: dark ? colors.canvas : '#F7F9FC' }}
-      contentContainerStyle={{ padding: spacing.md, gap: 14, flexGrow: 1 }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={loadProfile} />}
+      style={{ flex: 1, backgroundColor: colors.canvas }}
+      contentContainerStyle={{
+        padding: spacing.lg,
+        paddingBottom: spacing.xxl,
+        gap: spacing.xl,
+      }}
+      refreshControl={
+        <RefreshControl refreshing={loading} onRefresh={loadProfile} tintColor={colors.primary} />
+      }
     >
-      <LinearGradient
-        colors={['#17105F', '#231987']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.heroCard}
+      {/* Editorial Identity Header */}
+      <View
+        style={[
+          styles.identityHeader,
+          {
+            backgroundColor: colors.primary,
+            borderRadius: radius.lg,
+          },
+        ]}
       >
-        <View style={{ flex: 1, gap: 4 }}>
+        <View
+          style={[
+            styles.avatar,
+            { backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.28)', overflow: 'hidden' },
+          ]}
+        >
+          {profile?.avatar_url ? (
+            <Image
+              source={{ uri: profile.avatar_url }}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="cover"
+            />
+          ) : (
+            <Text style={styles.avatarText}>{initials}</Text>
+          )}
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
           <Text numberOfLines={1} style={styles.heroName}>
             {displayName}
           </Text>
@@ -217,92 +302,141 @@ export function ProfileSettingsScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Edit profile"
+          accessibilityLabel={isMl ? 'പ്രൊഫൈൽ എഡിറ്റ് ചെയ്യുക' : 'Edit profile'}
           onPress={() => router.push('/profile/edit' as Href)}
-          style={({ pressed }) => [styles.editBtn, { opacity: pressed ? 0.78 : 1 }]}
+          style={({ pressed }) => [
+            styles.editBtn,
+            { borderRadius: radius.button, opacity: pressed ? 0.78 : 1 },
+          ]}
         >
-          <Text style={styles.editBtnText}>{language === 'ml' ? 'എഡിറ്റ്' : 'Edit'}</Text>
+          <Text style={styles.editBtnText}>{isMl ? 'എഡിറ്റ്' : 'Edit'}</Text>
         </Pressable>
-      </LinearGradient>
-
-      <View
-        style={[
-          styles.menuCard,
-          {
-            backgroundColor: dark ? colors.surface : '#FFFFFF',
-            borderColor: dark ? colors.border : '#DCE3EC',
-          },
-        ]}
-      >
-        {rows.map((row, idx) => {
-          const IconComponent = row.icon;
-          const isLast = idx === rows.length - 1;
-          return (
-            <Pressable
-              key={row.id}
-              accessibilityRole="button"
-              onPress={row.onPress}
-              style={({ pressed }) => [
-                styles.menuRow,
-                !isLast && {
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                  borderBottomColor: dark ? colors.border : '#E2E8F0',
-                },
-                pressed && { backgroundColor: dark ? colors.slate100 : '#F8FAFC' },
-              ]}
-            >
-              <View style={[styles.iconBadge, { backgroundColor: row.iconBg }]}>
-                <IconComponent size={17} color={row.iconColor} strokeWidth={2.2} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: row.textColor ?? colors.text,
-                    fontSize: 13,
-                    fontWeight: '700',
-                  }}
-                >
-                  {row.label}
-                </Text>
-                {row.subtitle ? (
-                  <Text style={{ color: colors.secondary, fontSize: 10, marginTop: 1 }}>{row.subtitle}</Text>
-                ) : null}
-              </View>
-              <ChevronRight size={16} color={row.chevronColor ?? colors.secondary} strokeWidth={2.2} />
-            </Pressable>
-          );
-        })}
       </View>
 
+      {/* Grouped Hairline Sections */}
+      {sections.map((section) => (
+        <View key={section.id} style={{ gap: 6 }}>
+          <Text
+            style={{
+              color: colors.textMuted,
+              fontSize: 11,
+              fontWeight: '700',
+              letterSpacing: 0.8,
+              textTransform: 'uppercase',
+              paddingHorizontal: 4,
+            }}
+          >
+            {section.title}
+          </Text>
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderWidth: 1,
+              borderRadius: radius.lg,
+              overflow: 'hidden',
+            }}
+          >
+            {section.rows.map((row, idx) => {
+              const IconComponent = row.icon;
+              const isLast = idx === section.rows.length - 1;
+              const iconColor =
+                row.tone === 'danger'
+                  ? colors.danger
+                  : row.tone === 'accent'
+                    ? colors.accent
+                    : colors.primary;
+              const iconBg =
+                row.tone === 'danger'
+                  ? colors.dangerBg
+                  : row.tone === 'accent'
+                    ? colors.accentSoft
+                    : colors.primarySoft;
+              const labelColor = row.tone === 'danger' ? colors.danger : colors.text;
+
+              return (
+                <Pressable
+                  key={row.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={row.label}
+                  onPress={row.onPress}
+                  style={({ pressed }) => [
+                    styles.menuRow,
+                    !isLast && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: colors.divider,
+                    },
+                    { backgroundColor: pressed ? colors.surfaceSubtle : 'transparent' },
+                  ]}
+                >
+                  <View style={[styles.iconBox, { backgroundColor: iconBg, borderRadius: radius.md }]}>
+                    <IconComponent size={18} color={iconColor} strokeWidth={1.9} />
+                  </View>
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text style={{ color: labelColor, fontSize: 14.5, fontWeight: '600' }}>
+                      {row.label}
+                    </Text>
+                    {row.subtitle ? (
+                      <Text style={{ color: colors.secondary, fontSize: 12 }}>
+                        {row.subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {row.swatches ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      {row.swatches.map((hex) => (
+                        <View
+                          key={hex}
+                          style={{
+                            width: 11,
+                            height: 11,
+                            borderRadius: 6,
+                            backgroundColor: hex,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                          }}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                  <ChevronRight
+                    size={18}
+                    color={row.tone === 'danger' ? colors.danger : colors.textMuted}
+                    strokeWidth={1.8}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+
+      {/* Restrained Logout Action */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={language === 'ml' ? 'ലോഗൗട്ട്' : 'Log Out'}
-        accessibilityState={{ disabled: loggingOut }}
+        accessibilityLabel={isMl ? 'ലോഗൗട്ട്' : 'Log out'}
         disabled={loggingOut}
         onPress={confirmLogout}
         style={({ pressed }) => [
-          styles.logoutButton,
+          styles.logoutBtn,
           {
-            backgroundColor: dark ? '#2A0F14' : '#FEF2F2',
-            borderColor: dark ? '#7F1D1D' : '#FECACA',
-            opacity: loggingOut ? 0.65 : pressed ? 0.85 : 1,
+            borderColor: colors.dangerBorder,
+            backgroundColor: pressed ? colors.dangerBg : colors.surface,
+            borderRadius: radius.md,
           },
         ]}
       >
-        <View style={[styles.iconBadge, { backgroundColor: dark ? '#450A0A' : '#FEE2E2' }]}>
-          {loggingOut ? (
-            <ActivityIndicator size="small" color={dark ? '#F87171' : '#DC2626'} />
-          ) : (
-            <LogOut size={17} color={dark ? '#F87171' : '#DC2626'} strokeWidth={2.2} />
-          )}
-        </View>
-        <Text style={{ flex: 1, color: dark ? '#F87171' : '#DC2626', fontSize: 13, fontWeight: '800' }}>
+        {loggingOut ? (
+          <ActivityIndicator size="small" color={colors.danger} />
+        ) : (
+          <LogOut size={17} color={colors.danger} strokeWidth={2} />
+        )}
+        <Text style={{ color: colors.danger, fontSize: 14.5, fontWeight: '700' }}>
           {loggingOut
-            ? language === 'ml'
+            ? isMl
               ? 'ലോഗൗട്ട് ചെയ്യുന്നു...'
               : 'Logging out...'
-            : language === 'ml'
+            : isMl
               ? 'ലോഗൗട്ട്'
               : 'Log Out'}
         </Text>
@@ -312,14 +446,24 @@ export function ProfileSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroCard: {
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 18,
+  identityHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 12,
+    padding: 16,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
   },
   heroName: {
     color: '#FFFFFF',
@@ -327,48 +471,41 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   heroSub: {
-    color: '#08B9C6',
-    fontSize: 12,
-    fontWeight: '600',
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 12.5,
   },
   editBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.32)',
   },
   editBtnText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '700',
-  },
-  menuCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
     gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    minHeight: 54,
   },
-  iconBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+  iconBox: {
+    width: 34,
+    height: 34,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoutButton: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+  logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 12,
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 48,
+    borderWidth: 1,
   },
 });
